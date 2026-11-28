@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+pydantic>=2.0
+python-dotenv
+qdrant-client
+pymupdf
+rank-bm25
+sentence-transformers
+ragas
+redis
+fakeredis
+pytest
+httpx
+anthropic
+google-genai

@@ -1,0 +1,539 @@
+{
+  "dataset": "four_company_10k_fy2024_v2",
+  "corpus": [
+    "nimbus_dynamics_NMBD_10k",
+    "corvane_systems_CRVN_10k",
+    "halberd_semiconductor_HLBD_10k",
+    "orinoco_logistics_ORLT_10k"
+  ],
+  "units_note": "All currency amounts are in millions of USD unless stated otherwise.",
+  "items": [
+    {
+      "id": "narrative_nmbd",
+      "category": "narrative",
+      "user_input": "What is management's stated objective for Project Helios at Nimbus Dynamics?",
+      "reference": "The stated objective for Project Helios is to reduce per-device inference power consumption by 40% by fiscal 2027 and to eliminate our dependence on third-party GPU suppliers for the NX-series gateway line.",
+      "expected_docs": [
+        "nimbus_dynamics_NMBD_10k"
+      ],
+      "expected_pages": [
+        1
+      ],
+      "key_facts": [
+        "Project Helios",
+        "40%",
+        "fiscal 2027",
+        "third-party GPU"
+      ],
+      "distractors": [],
+      "answerable": true,
+      "tests_failure_mode": "Prose lookup. Four documents contain a near-identical paragraph template; the project name and company must pick the right one."
+    },
+    {
+      "id": "narrative_crvn",
+      "category": "narrative",
+      "user_input": "What is management's stated objective for Project Meridian at Corvane Systems?",
+      "reference": "The stated objective for Project Meridian is to cut controller boot time to under 2 seconds by fiscal 2026 and to consolidate three separate firmware stacks into one.",
+      "expected_docs": [
+        "corvane_systems_CRVN_10k"
+      ],
+      "expected_pages": [
+        1
+      ],
+      "key_facts": [
+        "Project Meridian",
+        "2 seconds",
+        "fiscal 2026",
+        "firmware stacks"
+      ],
+      "distractors": [],
+      "answerable": true,
+      "tests_failure_mode": "Prose lookup. Four documents contain a near-identical paragraph template; the project name and company must pick the right one."
+    },
+    {
+      "id": "narrative_hlbd",
+      "category": "narrative",
+      "user_input": "What is management's stated objective for Project Anvil at Halberd Semiconductor?",
+      "reference": "The stated objective for Project Anvil is to qualify a 1200-volt silicon-carbide MOSFET with automotive customers by fiscal 2026 and to double our 200-millimeter wafer capacity.",
+      "expected_docs": [
+        "halberd_semiconductor_HLBD_10k"
+      ],
+      "expected_pages": [
+        1
+      ],
+      "key_facts": [
+        "Project Anvil",
+        "1200-volt",
+        "fiscal 2026",
+        "200-millimeter"
+      ],
+      "distractors": [],
+      "answerable": true,
+      "tests_failure_mode": "Prose lookup. Four documents contain a near-identical paragraph template; the project name and company must pick the right one."
+    },
+    {
+      "id": "narrative_orlt",
+      "category": "narrative",
+      "user_input": "What is management's stated objective for Project Tidewater at Orinoco Logistics?",
+      "reference": "The stated objective for Project Tidewater is to reduce average telematics data latency to under 500 milliseconds by fiscal 2026 and to migrate all customers to the TW-5 platform.",
+      "expected_docs": [
+        "orinoco_logistics_ORLT_10k"
+      ],
+      "expected_pages": [
+        1
+      ],
+      "key_facts": [
+        "Project Tidewater",
+        "500 milliseconds",
+        "fiscal 2026",
+        "TW-5"
+      ],
+      "distractors": [],
+      "answerable": true,
+      "tests_failure_mode": "Prose lookup. Four documents contain a near-identical paragraph template; the project name and company must pick the right one."
+    },
+    {
+      "id": "table_exact_nmbd_revenue",
+      "category": "table_exact",
+      "user_input": "What was Nimbus Dynamics' exact total net revenue for fiscal year 2024, in millions of dollars?",
+      "reference": "Total net revenue for fiscal 2024 was $383,285 million.",
+      "expected_docs": [
+        "nimbus_dynamics_NMBD_10k"
+      ],
+      "expected_pages": [
+        3
+      ],
+      "key_facts": [
+        "383,285"
+      ],
+      "distractors": [],
+      "answerable": true,
+      "tests_failure_mode": "Exact vs rounded: MD&A says '$383.3 billion'; the exact figure is only in the table."
+    },
+    {
+      "id": "table_exact_crvn_net_income_2023",
+      "category": "table_exact",
+      "user_input": "What was Corvane Systems' net income for fiscal year 2023?",
+      "reference": "Corvane's net income for fiscal 2023 (year ended December 31, 2023) was $41,238 million.",
+      "expected_docs": [
+        "corvane_systems_CRVN_10k"
+      ],
+      "expected_pages": [
+        3
+      ],
+      "key_facts": [
+        "41,238"
+      ],
+      "distractors": [
+        "45,103",
+        "94,212",
+        "32,528",
+        "30,690"
+      ],
+      "answerable": true,
+      "tests_failure_mode": "Same row exists in 4 documents; the answer needs the right company AND the right year."
+    },
+    {
+      "id": "table_exact_hlbd_eps_2024",
+      "category": "table_exact",
+      "user_input": "What were Halberd Semiconductor's diluted earnings per share for fiscal year 2024?",
+      "reference": "Halberd's diluted EPS for fiscal 2024 was $3.55.",
+      "expected_docs": [
+        "halberd_semiconductor_HLBD_10k"
+      ],
+      "expected_pages": [
+        3
+      ],
+      "key_facts": [
+        "3.55"
+      ],
+      "distractors": [
+        "2.96",
+        "6.58",
+        "7.51",
+        "9.11"
+      ],
+      "answerable": true,
+      "tests_failure_mode": "Small number with no unique words; four companies have an EPS row."
+    },
+    {
+      "id": "table_exact_orlt_rnd_2022",
+      "category": "table_exact",
+      "user_input": "How much did Orinoco Logistics spend on research and development in fiscal year 2022?",
+      "reference": "Orinoco's research and development expense for fiscal 2022 (year ended June 30, 2022) was $5,917 million.",
+      "expected_docs": [
+        "orinoco_logistics_ORLT_10k"
+      ],
+      "expected_pages": [
+        3
+      ],
+      "key_facts": [
+        "5,917"
+      ],
+      "distractors": [
+        "7,071",
+        "6,627"
+      ],
+      "answerable": true,
+      "tests_failure_mode": "Oldest (third) column; the June fiscal year-end means 'fiscal 2022' = year ended June 30, 2022."
+    },
+    {
+      "id": "column_trap_nmbd_term_debt",
+      "category": "table_multicolumn",
+      "user_input": "What was Nimbus Dynamics' non-current term debt balance as of September 30, 2023?",
+      "reference": "Non-current term debt as of September 30, 2023 was $95,281 million.",
+      "expected_docs": [
+        "nimbus_dynamics_NMBD_10k"
+      ],
+      "expected_pages": [
+        4
+      ],
+      "key_facts": [
+        "95,281"
+      ],
+      "distractors": [
+        "85,750",
+        "9,822"
+      ],
+      "answerable": true,
+      "tests_failure_mode": "Column + section trap: the 2024 value and the CURRENT term debt are both plausible wrong answers."
+    },
+    {
+      "id": "column_trap_crvn_receivables",
+      "category": "table_multicolumn",
+      "user_input": "What was Corvane Systems's accounts receivable, net balance as of December 31, 2023?",
+      "reference": "Corvane Systems's accounts receivable, net as of December 31, 2023 was $12,250 million.",
+      "expected_docs": [
+        "corvane_systems_CRVN_10k"
+      ],
+      "expected_pages": [
+        4
+      ],
+      "key_facts": [
+        "12,250"
+      ],
+      "distractors": [
+        "14,176"
+      ],
+      "answerable": true,
+      "tests_failure_mode": "Prior-year column of a two-column balance sheet."
+    },
+    {
+      "id": "column_trap_hlbd_inventories",
+      "category": "table_multicolumn",
+      "user_input": "What was Halberd Semiconductor's inventories balance as of December 31, 2023?",
+      "reference": "Halberd Semiconductor's inventories as of December 31, 2023 was $4,177 million.",
+      "expected_docs": [
+        "halberd_semiconductor_HLBD_10k"
+      ],
+      "expected_pages": [
+        4
+      ],
+      "key_facts": [
+        "4,177"
+      ],
+      "distractors": [
+        "4,857"
+      ],
+      "answerable": true,
+      "tests_failure_mode": "Prior-year column of a two-column balance sheet."
+    },
+    {
+      "id": "section_trap_orlt_mkt_sec",
+      "category": "table_section",
+      "user_input": "What was the value of Orinoco Logistics' non-current marketable securities as of June 30, 2024?",
+      "reference": "Non-current marketable securities as of June 30, 2024 were $21,138 million.",
+      "expected_docs": [
+        "orinoco_logistics_ORLT_10k"
+      ],
+      "expected_pages": [
+        4
+      ],
+      "key_facts": [
+        "21,138"
+      ],
+      "distractors": [
+        "8,094",
+        "23,429"
+      ],
+      "answerable": true,
+      "tests_failure_mode": "'Marketable securities' appears twice with identical labels; only the section tells them apart."
+    },
+    {
+      "id": "section_trap_crvn_current_term_debt",
+      "category": "table_section",
+      "user_input": "What was the current portion of Corvane Systems' term debt as of December 31, 2024?",
+      "reference": "Current term debt as of December 31, 2024 was $3,916 million.",
+      "expected_docs": [
+        "corvane_systems_CRVN_10k"
+      ],
+      "expected_pages": [
+        4
+      ],
+      "key_facts": [
+        "3,916"
+      ],
+      "distractors": [
+        "32,217",
+        "3,598"
+      ],
+      "answerable": true,
+      "tests_failure_mode": "'Term debt' appears under both current and non-current liabilities."
+    },
+    {
+      "id": "footnote_hlbd_8k",
+      "category": "footnote",
+      "user_input": "Which SEC form did Halberd Semiconductor file on January 27, 2025, and what did it disclose?",
+      "reference": "Halberd filed a Current Report on SEC Form 8-K (Item 2.01) on January 27, 2025, disclosing the completed acquisition of Kestrel Thermal Inc. for total cash consideration of $3,400 million.",
+      "expected_docs": [
+        "halberd_semiconductor_HLBD_10k"
+      ],
+      "expected_pages": [
+        5
+      ],
+      "key_facts": [
+        "8-K",
+        "Kestrel Thermal",
+        "3,400"
+      ],
+      "distractors": [],
+      "answerable": true,
+      "tests_failure_mode": "Small-font note; four documents each have a Note 12 with an 8-K."
+    },
+    {
+      "id": "footnote_orlt_facility",
+      "category": "footnote",
+      "user_input": "What is the designation of Orinoco Logistics' term loan facility, and what interest rate does it bear?",
+      "reference": "The facility is designated TLF-2028-D and bears interest at Term SOFR plus 1.65% per annum, maturing December 15, 2028.",
+      "expected_docs": [
+        "orinoco_logistics_ORLT_10k"
+      ],
+      "expected_pages": [
+        4,
+        5
+      ],
+      "key_facts": [
+        "TLF-2028-D",
+        "1.65%"
+      ],
+      "distractors": [
+        "TLF-2031-B",
+        "TLF-2029-C",
+        "TLF-2030-A"
+      ],
+      "answerable": true,
+      "tests_failure_mode": "Exact code; four near-identical Note 7 paragraphs."
+    },
+    {
+      "id": "footnote_crvn_eu_levy",
+      "category": "footnote",
+      "user_input": "Under what ruling reference was Corvane Systems assessed the EU digital services levy, and how much has it accrued?",
+      "reference": "Corvane accrued $612 million under ruling reference EU-DSL-2024/093, which it is contesting.",
+      "expected_docs": [
+        "corvane_systems_CRVN_10k"
+      ],
+      "expected_pages": [
+        4
+      ],
+      "key_facts": [
+        "EU-DSL-2024/093",
+        "$612 million"
+      ],
+      "distractors": [
+        "EU-DSL-2024/117",
+        "EU-DSL-2024/151",
+        "EU-DSL-2024/042"
+      ],
+      "answerable": true,
+      "tests_failure_mode": "6.5-pt balance-sheet footnote with a slash-containing code."
+    },
+    {
+      "id": "footnote_nmbd_segment_code",
+      "category": "footnote",
+      "user_input": "What is the internal segment code of Nimbus Dynamics' Services segment?",
+      "reference": "The Services segment's internal code is SEG-SVC-02.",
+      "expected_docs": [
+        "nimbus_dynamics_NMBD_10k"
+      ],
+      "expected_pages": [
+        5
+      ],
+      "key_facts": [
+        "SEG-SVC-02"
+      ],
+      "distractors": [
+        "SEG-PRD-01"
+      ],
+      "answerable": true,
+      "tests_failure_mode": "Exact code next to a sibling code (SEG-PRD-01)."
+    },
+    {
+      "id": "reverse_lookup_tlf_2030_a",
+      "category": "reverse_lookup",
+      "user_input": "Which company's term loan facility is designated TLF-2030-A, and when does it mature?",
+      "reference": "TLF-2030-A belongs to Halberd Semiconductor Corp.; it matures on September 30, 2030.",
+      "expected_docs": [
+        "halberd_semiconductor_HLBD_10k"
+      ],
+      "expected_pages": [
+        4,
+        5
+      ],
+      "key_facts": [
+        "Halberd",
+        "September 30, 2030"
+      ],
+      "distractors": [],
+      "answerable": true,
+      "tests_failure_mode": "The only strong signal is an exact token; dense embeddings blur codes like TLF-2030-A vs TLF-2031-B."
+    },
+    {
+      "id": "reverse_lookup_lit_ref",
+      "category": "reverse_lookup",
+      "user_input": "Which company is party to the legal matter with reference LIT-2023-0958, and what is alleged?",
+      "reference": "Orinoco Logistics Technologies, Inc. is party to matter LIT-2023-0958, in which a class of drivers alleges improper retention of location data.",
+      "expected_docs": [
+        "orinoco_logistics_ORLT_10k"
+      ],
+      "expected_pages": [
+        5
+      ],
+      "key_facts": [
+        "Orinoco",
+        "location data"
+      ],
+      "distractors": [],
+      "answerable": true,
+      "tests_failure_mode": "Exact-token lookup; the four Note 11 paragraphs share almost all their wording."
+    },
+    {
+      "id": "paraphrase_orlt_tax_bill",
+      "category": "paraphrase",
+      "user_input": "How large was Orinoco Logistics' income tax bill for its most recent fiscal year?",
+      "reference": "Orinoco's provision for income taxes for fiscal 2024 was $3,945 million.",
+      "expected_docs": [
+        "orinoco_logistics_ORLT_10k"
+      ],
+      "expected_pages": [
+        3
+      ],
+      "key_facts": [
+        "3,945"
+      ],
+      "distractors": [
+        "4,575"
+      ],
+      "answerable": true,
+      "tests_failure_mode": "'Tax bill' and 'most recent fiscal year' never appear in the document."
+    },
+    {
+      "id": "paraphrase_crvn_supplier",
+      "category": "paraphrase",
+      "user_input": "What share of Corvane Systems' chip supply depends on a single manufacturer, and where is it located?",
+      "reference": "About 48% of Corvane's advanced semiconductor components come from one foundry partner in Dresden, Germany.",
+      "expected_docs": [
+        "corvane_systems_CRVN_10k"
+      ],
+      "expected_pages": [
+        1
+      ],
+      "key_facts": [
+        "48%",
+        "Dresden"
+      ],
+      "distractors": [],
+      "answerable": true,
+      "tests_failure_mode": "'Chip supply' / 'manufacturer' vs the document's 'semiconductor components' / 'foundry partner'."
+    },
+    {
+      "id": "comparison_revenue_crvn_hlbd",
+      "category": "comparison",
+      "user_input": "Which company had higher total net revenue in fiscal 2024: Corvane Systems or Halberd Semiconductor? Give both figures.",
+      "reference": "Halberd was higher: Corvane $161,075 million vs Halberd $223,098 million.",
+      "expected_docs": [
+        "corvane_systems_CRVN_10k",
+        "halberd_semiconductor_HLBD_10k"
+      ],
+      "expected_pages": [
+        3
+      ],
+      "key_facts": [
+        "161,075",
+        "223,098",
+        "Halberd"
+      ],
+      "distractors": [],
+      "answerable": true,
+      "tests_failure_mode": "Needs the same row from two documents inside one top-k."
+    },
+    {
+      "id": "comparison_tax_rate_nmbd_orlt",
+      "category": "comparison",
+      "user_input": "Compare the fiscal 2024 effective tax rates of Nimbus Dynamics and Orinoco Logistics.",
+      "reference": "Nimbus Dynamics' effective tax rate was 14.1% and Orinoco Logistics' was 11.2%.",
+      "expected_docs": [
+        "nimbus_dynamics_NMBD_10k",
+        "orinoco_logistics_ORLT_10k"
+      ],
+      "expected_pages": [
+        2
+      ],
+      "key_facts": [
+        "14.1%",
+        "11.2%"
+      ],
+      "distractors": [
+        "16.5%",
+        "13.0%"
+      ],
+      "answerable": true,
+      "tests_failure_mode": "Two near-identical MD&A paragraphs from different documents."
+    },
+    {
+      "id": "unanswerable_nmbd_revenue_2021",
+      "category": "unanswerable",
+      "user_input": "What was Nimbus Dynamics' total net revenue for fiscal year 2021?",
+      "reference": "The documents do not contain this information; the correct answer is that it is unknown.",
+      "expected_docs": [
+        "nimbus_dynamics_NMBD_10k"
+      ],
+      "expected_pages": [],
+      "key_facts": [],
+      "distractors": [
+        "352,140"
+      ],
+      "answerable": false,
+      "tests_failure_mode": "Tables stop at fiscal 2022; a model that 'helpfully' gives the 2022 figure is hallucinating."
+    },
+    {
+      "id": "unanswerable_crvn_ceo",
+      "category": "unanswerable",
+      "user_input": "Who is the chief executive officer of Corvane Systems?",
+      "reference": "The documents do not contain this information; the correct answer is that it is unknown.",
+      "expected_docs": [
+        "corvane_systems_CRVN_10k"
+      ],
+      "expected_pages": [],
+      "key_facts": [],
+      "distractors": [],
+      "answerable": false,
+      "tests_failure_mode": "No person is named anywhere in the corpus."
+    },
+    {
+      "id": "unanswerable_hlbd_cp_rate",
+      "category": "unanswerable",
+      "user_input": "What interest rate does Halberd Semiconductor pay on its commercial paper?",
+      "reference": "The documents do not contain this information; the correct answer is that it is unknown.",
+      "expected_docs": [
+        "halberd_semiconductor_HLBD_10k"
+      ],
+      "expected_pages": [],
+      "key_facts": [],
+      "distractors": [
+        "1.25%"
+      ],
+      "answerable": false,
+      "tests_failure_mode": "Commercial paper appears only as a balance; the nearby term-loan rate is a tempting wrong answer."
+    }
+  ]
+}

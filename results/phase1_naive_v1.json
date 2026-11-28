@@ -1,0 +1,138 @@
+{
+  "config": {
+    "num_chunks": 20,
+    "index_build_ms": 1057.4487000703812,
+    "mode": "retrieval+LLM (gemini-3.5-flash-lite)",
+    "chunk_size": 500,
+    "chunk_overlap": 50,
+    "top_k": 4,
+    "embed_model": "BAAI/bge-small-en-v1.5",
+    "llm_model": "gemini-3.5-flash-lite"
+  },
+  "summary": {
+    "page_hit@k": 1.0,
+    "fact_recall@k": 0.6666666666666667,
+    "retrieval_p50_ms": 42.91684995405376,
+    "retrieval_p95_ms": 48.73703507473692,
+    "llm_answered": "5/5",
+    "answer_fact_accuracy": 0.4666666666666667,
+    "distractor_hits": 0,
+    "llm_p50_ms": 1809.9188001360744,
+    "llm_p95_ms": 3468.708619987592
+  },
+  "questions": [
+    {
+      "id": "q1_narrative_strategy",
+      "category": "narrative",
+      "retrieved_chunk_ids": [
+        2,
+        1,
+        7,
+        6
+      ],
+      "retrieved_pages": [
+        1,
+        2
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "Management's stated objective for Project Helios is to reduce per-device inference power consumption by 40% by fiscal 2027 and to eliminate dependence on third-party GPU suppliers for the NX-series gateway line.",
+      "answer_facts": 1.0,
+      "distractor_hit": false
+    },
+    {
+      "id": "q2_table_exact_revenue",
+      "category": "table_exact",
+      "retrieved_chunk_ids": [
+        5,
+        0,
+        9,
+        12
+      ],
+      "retrieved_pages": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "page_hit": true,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "383,285"
+      ],
+      "answer": "Total net revenue for fiscal 2024 was $383.3 billion. I don't know the exact amount in millions of dollars based on the provided context.",
+      "answer_facts": 0.0,
+      "distractor_hit": false
+    },
+    {
+      "id": "q3_table_column_trap",
+      "category": "table_multicolumn",
+      "retrieved_chunk_ids": [
+        14,
+        15,
+        9,
+        16
+      ],
+      "retrieved_pages": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "I don't know.",
+      "answer_facts": 0.0,
+      "distractor_hit": false
+    },
+    {
+      "id": "q4_footnote_sec_filing",
+      "category": "footnote",
+      "retrieved_chunk_ids": [
+        18,
+        0,
+        10,
+        9
+      ],
+      "retrieved_pages": [
+        1,
+        2,
+        3,
+        5
+      ],
+      "page_hit": true,
+      "fact_recall": 0.3333333333333333,
+      "facts_missing": [
+        "Arcturus Photonics",
+        "2,750"
+      ],
+      "answer": "On November 4, 2024, the Company filed a Current Report on SEC Form 8-K (Item 2.01, Completion of Acqu).",
+      "answer_facts": 0.3333333333333333,
+      "distractor_hit": false
+    },
+    {
+      "id": "q5_footnote_crossref_code",
+      "category": "footnote_crossref",
+      "retrieved_chunk_ids": [
+        16,
+        14,
+        15,
+        9
+      ],
+      "retrieved_pages": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "The designation of the company's Term Loan Facility is TLF-2031-B, and borrowings under it bear interest at Term SOFR plus 1.15% per annum.",
+      "answer_facts": 1.0,
+      "distractor_hit": false
+    }
+  ]
+}

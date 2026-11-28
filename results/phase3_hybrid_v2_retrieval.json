@@ -1,0 +1,430 @@
+{
+  "config": {
+    "eval": "v2",
+    "num_docs": 4,
+    "num_chunks": 224,
+    "index_build_ms": 7353.879400005098,
+    "mode": "retrieval-only",
+    "chunking": "structured + company label",
+    "retrieval": "hybrid BM25+dense (RRF)",
+    "top_k": 4,
+    "embed_model": "BAAI/bge-small-en-v1.5",
+    "llm_model": null
+  },
+  "summary": {
+    "questions": 26,
+    "page_hit@k": 0.9565217391304348,
+    "fact_recall@k": 0.9275362318840579,
+    "retrieval_p50_ms": 43.80499999388121,
+    "retrieval_p95_ms": 76.46735999005614
+  },
+  "by_category": {
+    "narrative": {
+      "n": 4,
+      "fact_recall": 1.0,
+      "answer_accuracy": null
+    },
+    "table_exact": {
+      "n": 4,
+      "fact_recall": 0.75,
+      "answer_accuracy": null
+    },
+    "table_multicolumn": {
+      "n": 3,
+      "fact_recall": 1.0,
+      "answer_accuracy": null
+    },
+    "table_section": {
+      "n": 2,
+      "fact_recall": 1.0,
+      "answer_accuracy": null
+    },
+    "footnote": {
+      "n": 4,
+      "fact_recall": 1.0,
+      "answer_accuracy": null
+    },
+    "reverse_lookup": {
+      "n": 2,
+      "fact_recall": 1.0,
+      "answer_accuracy": null
+    },
+    "paraphrase": {
+      "n": 2,
+      "fact_recall": 1.0,
+      "answer_accuracy": null
+    },
+    "comparison": {
+      "n": 2,
+      "fact_recall": 0.6666666666666666,
+      "answer_accuracy": null
+    },
+    "unanswerable": {
+      "n": 3,
+      "fact_recall": null,
+      "answer_accuracy": null
+    }
+  },
+  "questions": [
+    {
+      "id": "narrative_nmbd",
+      "category": "narrative",
+      "answerable": true,
+      "retrieved": [
+        "nimbus_dynamics_NMBD_10k:p[1]",
+        "nimbus_dynamics_NMBD_10k:p[2]",
+        "nimbus_dynamics_NMBD_10k:p[2]",
+        "nimbus_dynamics_NMBD_10k:p[5]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "narrative_crvn",
+      "category": "narrative",
+      "answerable": true,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[1]",
+        "corvane_systems_CRVN_10k:p[2]",
+        "corvane_systems_CRVN_10k:p[2]",
+        "corvane_systems_CRVN_10k:p[5]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "narrative_hlbd",
+      "category": "narrative",
+      "answerable": true,
+      "retrieved": [
+        "halberd_semiconductor_HLBD_10k:p[1]",
+        "halberd_semiconductor_HLBD_10k:p[2]",
+        "halberd_semiconductor_HLBD_10k:p[2]",
+        "nimbus_dynamics_NMBD_10k:p[1]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "narrative_orlt",
+      "category": "narrative",
+      "answerable": true,
+      "retrieved": [
+        "orinoco_logistics_ORLT_10k:p[1]",
+        "orinoco_logistics_ORLT_10k:p[2]",
+        "orinoco_logistics_ORLT_10k:p[2]",
+        "orinoco_logistics_ORLT_10k:p[5]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "table_exact_nmbd_revenue",
+      "category": "table_exact",
+      "answerable": true,
+      "retrieved": [
+        "nimbus_dynamics_NMBD_10k:p[2]",
+        "nimbus_dynamics_NMBD_10k:p[1]",
+        "nimbus_dynamics_NMBD_10k:p[1]",
+        "nimbus_dynamics_NMBD_10k:p[3]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "table_exact_crvn_net_income_2023",
+      "category": "table_exact",
+      "answerable": true,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[3]",
+        "corvane_systems_CRVN_10k:p[2]",
+        "corvane_systems_CRVN_10k:p[2]",
+        "corvane_systems_CRVN_10k:p[3]"
+      ],
+      "page_hit": true,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "41,238"
+      ]
+    },
+    {
+      "id": "table_exact_hlbd_eps_2024",
+      "category": "table_exact",
+      "answerable": true,
+      "retrieved": [
+        "halberd_semiconductor_HLBD_10k:p[3]",
+        "halberd_semiconductor_HLBD_10k:p[3]",
+        "halberd_semiconductor_HLBD_10k:p[2]",
+        "halberd_semiconductor_HLBD_10k:p[2]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "table_exact_orlt_rnd_2022",
+      "category": "table_exact",
+      "answerable": true,
+      "retrieved": [
+        "orinoco_logistics_ORLT_10k:p[3]",
+        "orinoco_logistics_ORLT_10k:p[2]",
+        "orinoco_logistics_ORLT_10k:p[1]",
+        "orinoco_logistics_ORLT_10k:p[2]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "column_trap_nmbd_term_debt",
+      "category": "table_multicolumn",
+      "answerable": true,
+      "retrieved": [
+        "nimbus_dynamics_NMBD_10k:p[4]",
+        "nimbus_dynamics_NMBD_10k:p[4]",
+        "nimbus_dynamics_NMBD_10k:p[4]",
+        "nimbus_dynamics_NMBD_10k:p[4]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "column_trap_crvn_receivables",
+      "category": "table_multicolumn",
+      "answerable": true,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[4]",
+        "corvane_systems_CRVN_10k:p[4]",
+        "corvane_systems_CRVN_10k:p[3]",
+        "corvane_systems_CRVN_10k:p[3]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "column_trap_hlbd_inventories",
+      "category": "table_multicolumn",
+      "answerable": true,
+      "retrieved": [
+        "halberd_semiconductor_HLBD_10k:p[4]",
+        "halberd_semiconductor_HLBD_10k:p[4]",
+        "halberd_semiconductor_HLBD_10k:p[4]",
+        "halberd_semiconductor_HLBD_10k:p[4]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "section_trap_orlt_mkt_sec",
+      "category": "table_section",
+      "answerable": true,
+      "retrieved": [
+        "orinoco_logistics_ORLT_10k:p[4]",
+        "orinoco_logistics_ORLT_10k:p[4]",
+        "orinoco_logistics_ORLT_10k:p[2]",
+        "orinoco_logistics_ORLT_10k:p[4]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "section_trap_crvn_current_term_debt",
+      "category": "table_section",
+      "answerable": true,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[4]",
+        "corvane_systems_CRVN_10k:p[4]",
+        "corvane_systems_CRVN_10k:p[4]",
+        "corvane_systems_CRVN_10k:p[5]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "footnote_hlbd_8k",
+      "category": "footnote",
+      "answerable": true,
+      "retrieved": [
+        "halberd_semiconductor_HLBD_10k:p[1]",
+        "halberd_semiconductor_HLBD_10k:p[4]",
+        "halberd_semiconductor_HLBD_10k:p[5]",
+        "halberd_semiconductor_HLBD_10k:p[4]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "footnote_orlt_facility",
+      "category": "footnote",
+      "answerable": true,
+      "retrieved": [
+        "orinoco_logistics_ORLT_10k:p[5]",
+        "orinoco_logistics_ORLT_10k:p[4]",
+        "orinoco_logistics_ORLT_10k:p[5]",
+        "orinoco_logistics_ORLT_10k:p[4]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "footnote_crvn_eu_levy",
+      "category": "footnote",
+      "answerable": true,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[4]",
+        "corvane_systems_CRVN_10k:p[1]",
+        "halberd_semiconductor_HLBD_10k:p[4]",
+        "corvane_systems_CRVN_10k:p[5]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "footnote_nmbd_segment_code",
+      "category": "footnote",
+      "answerable": true,
+      "retrieved": [
+        "nimbus_dynamics_NMBD_10k:p[5]",
+        "nimbus_dynamics_NMBD_10k:p[2]",
+        "nimbus_dynamics_NMBD_10k:p[5]",
+        "nimbus_dynamics_NMBD_10k:p[1]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "reverse_lookup_tlf_2030_a",
+      "category": "reverse_lookup",
+      "answerable": true,
+      "retrieved": [
+        "halberd_semiconductor_HLBD_10k:p[5]",
+        "orinoco_logistics_ORLT_10k:p[5]",
+        "nimbus_dynamics_NMBD_10k:p[5]",
+        "halberd_semiconductor_HLBD_10k:p[4]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "reverse_lookup_lit_ref",
+      "category": "reverse_lookup",
+      "answerable": true,
+      "retrieved": [
+        "orinoco_logistics_ORLT_10k:p[5]",
+        "halberd_semiconductor_HLBD_10k:p[5]",
+        "nimbus_dynamics_NMBD_10k:p[5]",
+        "corvane_systems_CRVN_10k:p[5]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "paraphrase_orlt_tax_bill",
+      "category": "paraphrase",
+      "answerable": true,
+      "retrieved": [
+        "orinoco_logistics_ORLT_10k:p[2]",
+        "orinoco_logistics_ORLT_10k:p[3]",
+        "orinoco_logistics_ORLT_10k:p[3]",
+        "orinoco_logistics_ORLT_10k:p[2]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "paraphrase_crvn_supplier",
+      "category": "paraphrase",
+      "answerable": true,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[1]",
+        "corvane_systems_CRVN_10k:p[5]",
+        "corvane_systems_CRVN_10k:p[1]",
+        "corvane_systems_CRVN_10k:p[5]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "comparison_revenue_crvn_hlbd",
+      "category": "comparison",
+      "answerable": true,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[5]",
+        "corvane_systems_CRVN_10k:p[2]",
+        "halberd_semiconductor_HLBD_10k:p[2]",
+        "corvane_systems_CRVN_10k:p[1]"
+      ],
+      "page_hit": false,
+      "fact_recall": 0.3333333333333333,
+      "facts_missing": [
+        "161,075",
+        "223,098"
+      ]
+    },
+    {
+      "id": "comparison_tax_rate_nmbd_orlt",
+      "category": "comparison",
+      "answerable": true,
+      "retrieved": [
+        "nimbus_dynamics_NMBD_10k:p[2]",
+        "orinoco_logistics_ORLT_10k:p[2]",
+        "nimbus_dynamics_NMBD_10k:p[2]",
+        "orinoco_logistics_ORLT_10k:p[2]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "unanswerable_nmbd_revenue_2021",
+      "category": "unanswerable",
+      "answerable": false,
+      "retrieved": [
+        "nimbus_dynamics_NMBD_10k:p[2]",
+        "nimbus_dynamics_NMBD_10k:p[1]",
+        "nimbus_dynamics_NMBD_10k:p[3]",
+        "nimbus_dynamics_NMBD_10k:p[1]"
+      ]
+    },
+    {
+      "id": "unanswerable_crvn_ceo",
+      "category": "unanswerable",
+      "answerable": false,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[5]",
+        "corvane_systems_CRVN_10k:p[1]",
+        "corvane_systems_CRVN_10k:p[4]",
+        "corvane_systems_CRVN_10k:p[5]"
+      ]
+    },
+    {
+      "id": "unanswerable_hlbd_cp_rate",
+      "category": "unanswerable",
+      "answerable": false,
+      "retrieved": [
+        "halberd_semiconductor_HLBD_10k:p[4]",
+        "halberd_semiconductor_HLBD_10k:p[5]",
+        "halberd_semiconductor_HLBD_10k:p[2]",
+        "halberd_semiconductor_HLBD_10k:p[2]"
+      ]
+    }
+  ]
+}

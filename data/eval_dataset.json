@@ -1,0 +1,53 @@
+{
+  "dataset": "nimbus_10k_fy2024_v1",
+  "source_document": "data/sample_10k.pdf",
+  "units_note": "All currency amounts are in millions of USD unless stated otherwise.",
+  "items": [
+    {
+      "id": "q1_narrative_strategy",
+      "category": "narrative",
+      "user_input": "What is management's stated objective for Project Helios?",
+      "reference": "Project Helios aims to reduce per-device inference power consumption by 40% by fiscal 2027 and to eliminate the company's dependence on third-party GPU suppliers for the NX-series gateway line.",
+      "expected_pages": [1],
+      "key_facts": ["Project Helios", "40%", "fiscal 2027", "third-party GPU"],
+      "tests_failure_mode": "Baseline sanity check: plain prose that any RAG system should answer. If this fails, the pipeline itself is broken."
+    },
+    {
+      "id": "q2_table_exact_revenue",
+      "category": "table_exact",
+      "user_input": "What was Nimbus Dynamics' exact total net revenue for fiscal year 2024, in millions of dollars?",
+      "reference": "Total net revenue for fiscal year 2024 (year ended September 28, 2024) was $383,285 million.",
+      "expected_pages": [3],
+      "key_facts": ["383,285"],
+      "tests_failure_mode": "Exact vs rounded: page 2 says '$383.3 billion' (rounded). A correct answer must come from the income statement table, not the narrative."
+    },
+    {
+      "id": "q3_table_column_trap",
+      "category": "table_multicolumn",
+      "user_input": "What was the non-current term debt balance as of September 30, 2023?",
+      "reference": "Non-current term debt as of September 30, 2023 was $95,281 million.",
+      "expected_pages": [4],
+      "key_facts": ["95,281"],
+      "distractors": ["85,750", "9,822", "10,912"],
+      "tests_failure_mode": "Column confusion: 85,750 is the 2024 value and 9,822 is the CURRENT term debt for 2023. Naive chunking separates numbers from their column headers and row sections."
+    },
+    {
+      "id": "q4_footnote_sec_filing",
+      "category": "footnote",
+      "user_input": "Which SEC form did the company file on November 4, 2024, and what event did it disclose?",
+      "reference": "The company filed a Current Report on SEC Form 8-K (Item 2.01) on November 4, 2024, disclosing the completed acquisition of Arcturus Photonics Ltd. for total cash consideration of $2,750 million.",
+      "expected_pages": [5],
+      "key_facts": ["8-K", "Arcturus Photonics", "2,750"],
+      "tests_failure_mode": "Fine print: the answer sits in a small-font note at the bottom of the last page, and dense embeddings handle exact codes like '8-K' poorly."
+    },
+    {
+      "id": "q5_footnote_crossref_code",
+      "category": "footnote_crossref",
+      "user_input": "What is the designation of the company's Term Loan Facility, and what interest rate does it bear?",
+      "reference": "The Term Loan Facility is designated TLF-2031-B. It bears interest at Term SOFR plus 1.15% per annum and matures on March 15, 2031.",
+      "expected_pages": [4, 5],
+      "key_facts": ["TLF-2031-B", "1.15%"],
+      "tests_failure_mode": "Exact identifier lookup plus a cross-reference: the balance sheet footnote (p.4) points to Note 7 (p.5). Tests keyword matching for codes like 'TLF-2031-B'."
+    }
+  ]
+}
