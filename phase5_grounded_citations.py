@@ -1,551 +1,819 @@
 """
-Phase 5: Grounded citation enforcement and NLI faithfulness verification.
+Phase 5: Grounded claim-level citations + independent verification, and the end-to-end pipeline.
 
-Enforces a Pydantic `GroundedResponse` schema mapping every atomic claim to
-`[chunk_id, page_number]` citations, then gates output through structural citation
-validation and NLI entailment scoring (`cross-encoder/nli-deberta-v3-small`).
+Verification runs in this order for every claim the LLM returns:
+  1. Citation integrity (deterministic): the chunk id was supplied to the generator, the page
+     belongs to that chunk, and the evidence quote occurs verbatim (after normalization)
+     on that page of that chunk.
+  2. Numeric checks (deterministic): every number/scale word in the claim appears in the cited
+     evidence, and a table value is attributed to the right year column. Derived claims must
+     carry a `calculation` that reproduces the stated result from quoted numbers.
+  3. NLI (independent model, cross-encoder/nli-deberta-v3-small):
+     premise = validated evidence (+ its document/table context), hypothesis = claim.
+Only claims that pass are shown; the answer text is BUILT from them, so a rejected claim can
+never reach the user. This reduces unsupported claims; it does not prove factual correctness.
 
 Run:
   python phase5_grounded_citations.py --demo-verify
-  python phase5_grounded_citations.py --ask "What was Corvane's net income in 2023?" --show-chunks
+  python phase5_grounded_citations.py --ask "What was Corvane's net income in 2023?"
   python phase5_grounded_citations.py --eval v2 --llm-delay 2
 """
 from __future__ import annotations
 
 import argparse
+import ast
 import json
+import logging
+import operator
 import os
 import re
+import threading
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
+from decimal import Decimal, InvalidOperation
+from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Any, Iterable, Literal
 
 import numpy as np
+from llama_index.core.schema import BaseNode, NodeWithScore, QueryBundle
+from llama_index.core.storage.docstore import SimpleDocumentStore
 from pydantic import BaseModel, Field, ValidationError
-from sentence_transformers import CrossEncoder
 
 from phase1_naive_rag import (
-    EMBED_MODEL, EVAL_SETS, ROOT, TOP_K,
-    Chunk, LLMUnavailable, add_common_args, build_llm_client,
-    percentile, print_report, save_results, score_answer, _mean,
+    EVAL_SETS, ROOT, TOP_K, LLMUnavailable, _mean, add_common_args, build_llm_client, by_category,
+    percentile, print_report, retrieval_metrics, retrieval_summary, run_metadata, save_results, score_answer,
 )
-from phase3_hybrid_rag import labelled_corpus_chunks
-from phase4_rerank_cache import RERANK_CANDIDATES, RERANK_MODEL, RerankedHybridIndex
+from phase2_structured_rag import INGESTION_VERSION, UNITS_RE, Corpus, corpus_version
+from phase4_rerank_cache import (
+    RERANK_CANDIDATES, RERANK_MODEL, CacheScope, RedisSemanticCache, RerankedHybridIndex,
+)
+from rag_core import EMBED_MODEL, chunk_id, llm_text, node_pages
+
+log = logging.getLogger("larp.phase5")
 
 NLI_MODEL = "cross-encoder/nli-deberta-v3-small"
-ENTAILMENT_THRESHOLD = 0.50
-
-STRUCTURED_SYSTEM_PROMPT = (
-    "You answer questions about companies' annual reports using ONLY the provided context excerpts. "
-    "Return valid JSON matching the GroundedResponse schema. "
-    "Break your answer into short, atomic factual claims. Every claim MUST include at least one "
-    "citation with the exact integer chunk_id and exact integer page_number from the excerpt header. "
-    "Quote numbers exactly as they appear in the context. "
-    "If the context does not contain the answer, set answered=false, explain briefly in refusal_reason, "
-    "and return claims=[]."
-)
+ENTAILMENT_THRESHOLD = float(os.getenv("NLI_ENTAILMENT_THRESHOLD", "0.50"))
+CONTRADICTION_THRESHOLD = float(os.getenv("NLI_CONTRADICTION_THRESHOLD", "0.50"))
+MIN_QUOTE_CHARS = 8
+PIPELINE_VERSION = f"grounded-v2/{INGESTION_VERSION}"   # part of every cache key
 
 
-class CitationSpan(BaseModel):
-    chunk_id: int = Field(..., description="Exact chunk_id from the retrieved context header")
-    page_number: int = Field(..., description="Exact 1-based page number from that chunk's pages")
+# --------------------------------------------------------------------------- #
+# 1. Output schema the LLM must follow
+# --------------------------------------------------------------------------- #
+class Citation(BaseModel):
+    chunk_id: str = Field(..., description="Exact chunk_id from a context chunk header")
+    page_number: int = Field(..., description="One of that chunk's pages (1-based)")
+    evidence_quote: str = Field(..., description="Text copied VERBATIM from that chunk's Text section")
 
 
-class CitedClaim(BaseModel):
-    sentence: str = Field(..., min_length=1, description="One atomic factual claim")
-    citations: list[CitationSpan] = Field(default_factory=list)
+class Claim(BaseModel):
+    text: str = Field(..., min_length=1, description="One atomic factual claim")
+    citations: list[Citation] = Field(default_factory=list)
+    calculation: str | None = Field(default=None, description="Arithmetic for derived claims, "
+                                    "e.g. '52,933 / 161,075 * 100 = 32.9' or '223,098 > 161,075'")
 
 
 class GroundedResponse(BaseModel):
-    answered: bool = Field(..., description="False if the context lacks the information")
-    refusal_reason: str | None = Field(default=None, description="Reason when answered=false")
-    claims: list[CitedClaim] = Field(default_factory=list)
+    claims: list[Claim] = Field(default_factory=list)
+    insufficient_evidence: bool = Field(default=False, description="True if the context cannot answer")
 
 
-ClaimStatus = Literal["SUPPORTED", "UNGROUNDED_CITATION", "CONTRADICTED", "UNSUPPORTED"]
+STRUCTURED_SYSTEM_PROMPT = """You answer questions about company filings using ONLY the context chunks provided.
+Return JSON matching the GroundedResponse schema.
+Rules:
+1. Split the answer into short, atomic factual claims (one fact per claim). Name the company in each claim.
+2. Every claim cites at least one chunk. Copy chunk_id exactly from the chunk header. page_number must be one of
+   that chunk's pages. evidence_quote must be copied VERBATIM from the chunk's "Text:" section (a whole sentence,
+   or a table cell such as "Years ended Dec 31, 2023: 41,238") -- never from the "Context:" line, never paraphrased.
+3. Copy numbers exactly as written. Say "million" only if the chunk's units say amounts are in millions.
+4. If a claim needs arithmetic or a comparison, write it in `calculation` using only numbers that appear in the
+   cited quotes, e.g. "52,933 / 161,075 * 100 = 32.9" or "223,098 > 161,075".
+5. If the chunks do not contain the answer, return claims=[] and insufficient_evidence=true.
+   Never use outside knowledge."""
 
 
-@dataclass
-class VerifiedClaimResult:
-    sentence: str
-    citations: list[CitationSpan]
-    status: ClaimStatus
-    entailment_prob: float
-    contradiction_prob: float
-    neutral_prob: float
-    reason: str
-
-
-@dataclass
-class VerifiedAnswer:
-    answered: bool
-    verified_text: str
-    claims: list[VerifiedClaimResult]
-    rejected_claims: list[VerifiedClaimResult]
-    faithfulness_score: float
-    all_supported: bool
-    raw_response: GroundedResponse
-
-
-def format_grounded_context(retrieved: list[tuple[Chunk, float]]) -> str:
+def format_grounded_context(retrieved: list[NodeWithScore]) -> str:
+    """Separate non-quotable context (document/section/table/units) from the quotable source text."""
     blocks = []
-    for c, _ in retrieved:
-        blocks.append(
-            f"[chunk_id={c.chunk_id} | page_numbers={c.pages} | doc_id={c.doc_id}]\n{c.text}"
-        )
+    for n in retrieved:
+        m = n.node.metadata
+        ctx = " | ".join(f"{k}: {m[k]}" for k in ("document", "section", "table", "units") if m.get(k))
+        blocks.append(f"### chunk_id: {chunk_id(n.node)} | pages: {node_pages(n.node)}\n"
+                      f"Context: {ctx}\nText: {n.node.text}")
     return "\n\n".join(blocks)
+
+
+@dataclass
+class GenerationResult:
+    response: GroundedResponse | None
+    latency_ms: float
+    error_kind: Literal["unavailable", "invalid_output"] | None = None
+    error: str | None = None
 
 
 def _strip_json_fences(raw: str) -> str:
     text = raw.strip()
     if text.startswith("```"):
-        lines = text.splitlines()
-        if lines[0].startswith("```"):
-            lines = lines[1:]
-        if lines and lines[-1].strip() == "```":
-            lines = lines[:-1]
-        text = "\n".join(lines).strip()
-    return text
+        text = re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", text)
+    return text.strip()
 
 
-def generate_structured_answer(
-    llm,
-    question: str,
-    retrieved: list[tuple[Chunk, float]],
-) -> tuple[GroundedResponse | None, float, str | None]:
-    """
-    Call the LLM requesting JSON conforming to GroundedResponse.
-    Uses Gemini's native response_schema when available; falls back to JSON prompt + Pydantic validation.
-    """
-    context = format_grounded_context(retrieved)
-    user_prompt = f"Context:\n{context}\n\nQuestion: {question}"
+def generate_structured_answer(llm, question: str, retrieved: list[NodeWithScore]) -> GenerationResult:
+    """Ask the LLM for a GroundedResponse. Gemini uses its native JSON-schema mode; other
+    providers get the schema in the prompt. Malformed output is reported, never guessed at."""
+    user_prompt = f"Context:\n{format_grounded_context(retrieved)}\n\nQuestion: {question}"
     t0 = time.perf_counter()
-
     try:
-        if hasattr(llm, "client") and llm.__class__.__name__ == "GeminiLLM":
-            import httpx2
-            from google.genai import errors, types
-            try:
-                response = llm.client.models.generate_content(
-                    model=llm.model,
-                    contents=user_prompt,
-                    config=types.GenerateContentConfig(
-                        system_instruction=STRUCTURED_SYSTEM_PROMPT,
-                        max_output_tokens=2048,
-                        response_mime_type="application/json",
-                        response_schema=GroundedResponse,
-                        thinking_config=types.ThinkingConfig(thinking_level="low"),
-                    ),
-                )
-                raw_text = (response.text or "").strip()
-            except errors.ClientError as e:
-                if e.code in (401, 403):
-                    raise SystemExit("[X] GEMINI_API_KEY was rejected.")
-                if e.code == 429:
-                    raise LLMUnavailable("rate limited (429) after retries")
-                raise SystemExit(f"[X] Gemini request failed ({e.code}): {e.message}")
-            except errors.ServerError as e:
-                raise LLMUnavailable(f"server error ({e.code}) after retries")
-            except httpx2.TransportError as e:
-                raise LLMUnavailable(f"network error: {type(e).__name__}")
+        if llm.__class__.__name__ == "GeminiLLM":
+            raw = _gemini_json(llm, user_prompt)
         else:
-            schema_hint = json.dumps(GroundedResponse.model_json_schema())
-            raw_text = llm.complete(
-                f"{STRUCTURED_SYSTEM_PROMPT}\nJSON Schema:\n{schema_hint}",
-                user_prompt,
-            )
+            schema = json.dumps(GroundedResponse.model_json_schema())
+            raw = llm.complete(f"{STRUCTURED_SYSTEM_PROMPT}\nJSON Schema:\n{schema}", user_prompt)
     except LLMUnavailable as e:
-        return None, (time.perf_counter() - t0) * 1000, str(e)
-
-    latency_ms = (time.perf_counter() - t0) * 1000
+        return GenerationResult(None, (time.perf_counter() - t0) * 1000, "unavailable", str(e))
+    latency = (time.perf_counter() - t0) * 1000
     try:
-        parsed = GroundedResponse.model_validate_json(_strip_json_fences(raw_text))
-        return parsed, latency_ms, None
+        return GenerationResult(GroundedResponse.model_validate_json(_strip_json_fences(raw)), latency)
     except (ValidationError, ValueError) as e:
-        return GroundedResponse(
-            answered=False,
-            refusal_reason=f"Invalid structured JSON from LLM: {type(e).__name__}",
-            claims=[],
-        ), latency_ms, None
+        return GenerationResult(None, latency, "invalid_output", f"{type(e).__name__}: {str(e)[:200]}")
+
+
+def _gemini_json(llm, user_prompt: str) -> str:
+    import httpx2
+    from google.genai import errors, types
+    try:
+        response = llm.client.models.generate_content(
+            model=llm.model, contents=user_prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=STRUCTURED_SYSTEM_PROMPT, max_output_tokens=4096,
+                response_mime_type="application/json", response_schema=GroundedResponse,
+                thinking_config=types.ThinkingConfig(thinking_level="low"),
+            ),
+        )
+    except errors.ClientError as e:
+        if e.code in (401, 403):
+            raise LLMUnavailable("GEMINI_API_KEY rejected")
+        if e.code == 429:
+            raise LLMUnavailable("rate limited (429) after retries")
+        raise LLMUnavailable(f"request failed ({e.code})")
+    except errors.ServerError as e:
+        raise LLMUnavailable(f"server error ({e.code}) after retries")
+    except httpx2.TransportError as e:
+        raise LLMUnavailable(f"network error: {type(e).__name__}")
+    return (response.text or "").strip()
+
+
+# --------------------------------------------------------------------------- #
+# 2. Citation integrity (deterministic)
+# --------------------------------------------------------------------------- #
+_CHAR_MAP = {"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-",
+             "−": "-", " ": " ", " ": " "}
+
+
+def normalize_with_map(text: str) -> tuple[str, list[int]]:
+    """Documented normalization used to match quotes: curly quotes/dashes -> ASCII, lower-case,
+    runs of whitespace -> one space. Returns the normalized string and, for each of its
+    characters, the index of the original character (so offsets map back to the source)."""
+    out, index = [], []
+    for i, ch in enumerate(text):
+        c = _CHAR_MAP.get(ch, ch)
+        c = c.lower() if len(c.lower()) == 1 else c
+        if c.isspace():
+            if not out or out[-1] == " ":
+                continue
+            c = " "
+        out.append(c)
+        index.append(i)
+    while out and out[-1] == " ":
+        out.pop()
+        index.pop()
+    return "".join(out), index
+
+
+def normalize(text: str) -> str:
+    return normalize_with_map(text)[0]
+
+
+@dataclass
+class CitationCheck:
+    citation: Citation
+    valid: bool
+    reason: str
+    node: BaseNode | None = None
+    start: int | None = None        # offsets of the quote inside node.text
+    end: int | None = None
+
+
+def validate_citation(c: Citation, supplied: dict[str, BaseNode], known_ids: set[str] | None = None) -> CitationCheck:
+    node = supplied.get(c.chunk_id)
+    if node is None:
+        exists = known_ids is not None and c.chunk_id in known_ids
+        return CitationCheck(c, False, "chunk exists but was not supplied to the generator" if exists
+                             else "unknown chunk_id")
+    pages = node_pages(node)
+    if c.page_number not in pages:
+        return CitationCheck(c, False, f"page {c.page_number} is not in chunk pages {pages}", node)
+    quote = normalize(c.evidence_quote.strip().strip("\"'").strip(". ").removesuffix("...").strip())
+    if len(quote) < MIN_QUOTE_CHARS:
+        return CitationCheck(c, False, f"evidence quote shorter than {MIN_QUOTE_CHARS} characters", node)
+    norm, index = normalize_with_map(node.text)
+    pos = norm.find(quote)
+    if pos < 0:
+        return CitationCheck(c, False, "evidence quote not found in the chunk text", node)
+    start, end = index[pos], index[pos + len(quote) - 1] + 1
+    spans = node.metadata.get("page_spans") or [[pages[0], 0, len(node.text)]]
+    on_page = any(p == c.page_number and s <= start and end <= e for p, s, e in spans)
+    if not on_page:
+        return CitationCheck(c, False, f"quote is not on page {c.page_number} of the chunk", node, start, end)
+    return CitationCheck(c, True, "ok", node, start, end)
+
+
+def evidence_window(check: CitationCheck) -> str:
+    """Premise text for one valid citation: the quote widened to whole sentences (prose) or
+    prefixed with its row label (tables), plus the document/table context it relies on."""
+    node, m = check.node, check.node.metadata
+    text = node.text
+    if m.get("content_type") == "table_row":
+        quote = text[check.start:check.end]
+        label = m.get("row_label", "")
+        body = quote if quote.startswith(label) else f"{label} | {quote}"
+        units = UNITS_RE.search(m.get("units") or "")
+        ctx = f"{m.get('document', '')}. {m.get('table', '')}" + (f" (amounts {units.group(0)})" if units else "")
+    else:
+        prev = text.rfind(". ", 0, check.start)
+        s = prev + 2 if prev >= 0 else 0
+        e = text.find(". ", check.end)
+        body = text[s:(e + 1 if e >= 0 else len(text))].strip()
+        ctx = f"{m.get('document', '')}. {m.get('section', '')}"
+    return f"{ctx.strip('. ')}: {body}"
+
+
+# --------------------------------------------------------------------------- #
+# 3. Numeric checks (deterministic)
+# --------------------------------------------------------------------------- #
+_NUM = re.compile(r"(?<![\w.])(\()?(-)?\$?(\d+(?:,\d{3})*(?:\.\d+)?)(\))?(%)?")
+_SCALE = re.compile(r"\b(thousand|million|billion)s?\b", re.IGNORECASE)
+_YEARS = re.compile(r"(?<![\d,.])(?:19|20)\d{2}(?![\d,.])")
+
+
+def _canon(number: str) -> str:
+    try:
+        d = Decimal(number.replace(",", ""))
+    except InvalidOperation:
+        return number
+    return format(d.normalize(), "f")
+
+
+def numbers_in(text: str) -> list[tuple[str, bool]]:
+    """[(canonical value, is_negative)] -- '(256)' and '-256' are negative; '$41,238' -> '41238'."""
+    return [(_canon(m.group(3)), bool(m.group(2)) or (bool(m.group(1)) and bool(m.group(4))))
+            for m in _NUM.finditer(text)]
+
+
+def check_numbers(claim: str, premise: str, checks: list[CitationCheck]) -> str | None:
+    """Return a reason string if the claim's numbers are not backed by the evidence, else None."""
+    evidence = numbers_in(premise)
+    evidence_values = {v for v, _ in evidence}
+    for value, negative in numbers_in(claim):
+        if value not in evidence_values:
+            return f"number {value} does not appear in the cited evidence"
+        if negative and not any(v == value and neg for v, neg in evidence):
+            return f"claim states {value} as negative but the evidence does not"
+    for scale in {s.lower() for s in _SCALE.findall(claim)}:
+        if not re.search(rf"\b{scale}s?\b", premise, re.IGNORECASE):
+            return f"claim says '{scale}' but the evidence units do not"
+    claim_years = set(_YEARS.findall(claim))
+    for chk in checks:                       # year-column alignment for table rows
+        for col, cell in chk.node.metadata.get("row_cells") or []:
+            col_years = set(_YEARS.findall(col))
+            cell_vals = {v for v, _ in numbers_in(cell)}
+            for value, _ in numbers_in(claim):
+                if value in cell_vals and value not in claim_years and claim_years and col_years \
+                        and not claim_years & col_years:
+                    return f"value {value} belongs to column '{col}', not to {sorted(claim_years)}"
+    return None
+
+
+UNIT_CONSTANTS = {"100", "1000"}     # percent / thousands conversions need not be quoted
+
+_OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
+        ast.Gt: operator.gt, ast.GtE: operator.ge, ast.Lt: operator.lt, ast.LtE: operator.le}
+
+
+def _eval_expr(node: ast.AST) -> float | bool:
+    """Evaluate a tiny arithmetic language: numbers, + - * /, parentheses, one comparison."""
+    if isinstance(node, ast.Expression):
+        return _eval_expr(node.body)
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return float(node.value)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        return -_eval_expr(node.operand)
+    if isinstance(node, ast.BinOp) and type(node.op) in _OPS:
+        return _OPS[type(node.op)](_eval_expr(node.left), _eval_expr(node.right))
+    if isinstance(node, ast.Compare) and len(node.ops) == 1 and type(node.ops[0]) in _OPS:
+        return _OPS[type(node.ops[0])](_eval_expr(node.left), _eval_expr(node.comparators[0]))
+    raise ValueError("unsupported expression")
+
+
+def check_calculation(claim: str, calculation: str, evidence: str) -> str | None:
+    """Derived claim check. Every operand must be a quoted number, the arithmetic must reproduce
+    the stated result (to its stated precision), and the claim may only use operands or that result."""
+    lhs, _, rhs = calculation.partition("=")
+    operands = [_canon(m.group(3)) for m in _NUM.finditer(lhs)]
+    evidence_values = {v for v, _ in numbers_in(evidence)}
+    if not operands:
+        return "calculation has no numbers"
+    missing = [o for o in operands if o not in evidence_values and o not in UNIT_CONSTANTS]
+    if missing:
+        return f"calculation operand(s) {missing} are not in the cited evidence"
+    expr = re.sub(r"(\d),(\d{3})", r"\1\2", lhs).replace("$", "").replace("%", "")
+    try:
+        value = _eval_expr(ast.parse(expr.strip(), mode="eval"))
+    except (SyntaxError, ValueError, ZeroDivisionError) as e:
+        return f"calculation is not valid arithmetic ({e})"
+    allowed = set(operands)
+    if isinstance(value, bool):
+        if not value:
+            return "comparison in calculation is false"
+    else:
+        stated = rhs.strip()
+        m = _NUM.search(stated)
+        if not m:
+            return "calculation has no stated result"
+        result = Decimal(m.group(3).replace(",", ""))
+        decimals = max(-result.as_tuple().exponent, 0)
+        tolerance = 0.5 * 10 ** -decimals + 1e-9
+        if abs(value - float(result)) > tolerance:
+            return f"calculation gives {value:.6g}, not the stated {stated}"
+        allowed.add(_canon(m.group(3)))
+    extra = [v for v, _ in numbers_in(claim) if v not in allowed and v not in evidence_values]
+    if extra:
+        return f"claim number(s) {extra} are neither cited nor the calculated result"
+    return None
+
+
+# --------------------------------------------------------------------------- #
+# 4. NLI verifier
+# --------------------------------------------------------------------------- #
+ClaimStatus = Literal["SUPPORTED", "DERIVED", "UNCITED", "INVALID_CITATION", "NUMERIC_MISMATCH",
+                      "CONTRADICTED", "UNSUPPORTED"]
+PASSING: set[str] = {"SUPPORTED", "DERIVED"}
+
+
+@dataclass
+class ClaimVerdict:
+    text: str
+    citations: list[Citation]
+    status: ClaimStatus
+    reason: str
+    entailment: float | None = None
+    contradiction: float | None = None
+    neutral: float | None = None
+    premise: str | None = None
+    calculation: str | None = None
+    invalid_citations: int = 0
+
+
+@dataclass
+class VerifiedAnswer:
+    status: Literal["verified", "partial", "rejected", "abstained"]
+    answer: str
+    claims: list[ClaimVerdict]
+    references: list[dict]
+    timings_ms: dict[str, float] = field(default_factory=dict)   # per call: safe under concurrency
+
+    @property
+    def answered(self) -> bool:
+        return self.status in ("verified", "partial")
+
+    @property
+    def passed(self) -> list[ClaimVerdict]:
+        return [c for c in self.claims if c.status in PASSING]
+
+    @property
+    def faithfulness(self) -> float | None:
+        return len(self.passed) / len(self.claims) if self.claims else None
+
+
+@lru_cache(maxsize=1)
+def load_nli_model(model_name: str = NLI_MODEL):
+    from sentence_transformers import CrossEncoder
+    return CrossEncoder(model_name)
 
 
 def _softmax(logits: np.ndarray) -> np.ndarray:
-    shifted = logits - np.max(logits)
-    exps = np.exp(shifted)
-    return exps / np.sum(exps)
-
-
-def _premise_windows(premise: str) -> list[str]:
-    """
-    Build sentence-level premise windows alongside the full chunk.
-    MNLI models are trained on 1-2 sentence premises and score multi-sentence
-    paragraphs as 'neutral' even when one sentence directly entails the claim.
-    """
-    prefix_m = re.match(r"^(\[[^\]]+\]\s*)+", premise)
-    prefix = prefix_m.group(0).strip() if prefix_m else ""
-    body = premise[len(prefix):].strip() if prefix else premise
-    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", body) if s.strip()]
-    windows = [premise]
-    for s in sents:
-        if s not in windows:
-            windows.append(s)
-        if prefix:
-            with_header = f"{prefix} {s}"
-            if with_header not in windows:
-                windows.append(with_header)
-    return windows
+    e = np.exp(logits - logits.max(axis=-1, keepdims=True))
+    return e / e.sum(axis=-1, keepdims=True)
 
 
 class FaithfulnessVerifier:
-    """
-    Verifies every claim against retrieved chunks:
-      1. Citation Integrity: chunk_id must be in retrieved chunks and page_number in chunk.pages.
-      2. NLI Check: premise (cited chunk text or sentence window) must ENTAIL hypothesis (claim.sentence).
-    """
+    """Citation integrity -> numeric checks -> NLI, per claim. All NLI pairs go in one batch."""
 
-    def __init__(
-        self,
-        nli_model: str = NLI_MODEL,
-        entailment_threshold: float = ENTAILMENT_THRESHOLD,
-        nli_cross_encoder: CrossEncoder | None = None,
-    ) -> None:
+    def __init__(self, nli_model: str = NLI_MODEL, entailment_threshold: float = ENTAILMENT_THRESHOLD,
+                 contradiction_threshold: float = CONTRADICTION_THRESHOLD, nli_cross_encoder=None) -> None:
         self.entailment_threshold = entailment_threshold
-        self.nli = nli_cross_encoder if nli_cross_encoder is not None else CrossEncoder(nli_model)
-        id2label = getattr(getattr(self.nli, "model", None), "config", None)
-        mapping = getattr(id2label, "id2label", {0: "contradiction", 1: "entailment", 2: "neutral"})
-        self.label_to_idx = {str(v).lower(): int(k) for k, v in mapping.items()}
+        self.contradiction_threshold = contradiction_threshold
+        self.nli = nli_cross_encoder if nli_cross_encoder is not None else load_nli_model(nli_model)
+        config = getattr(getattr(self.nli, "model", None), "config", None)
+        id2label = getattr(config, "id2label", None)
+        labels = {str(v).lower(): int(k) for k, v in (id2label or {}).items()}
+        if not {"entailment", "contradiction", "neutral"} <= labels.keys():
+            # Never assume a label order: a wrong order silently swaps "supported" and "contradicted".
+            raise ValueError(f"NLI model config lacks entailment/neutral/contradiction labels: {id2label}")
+        self.label_to_idx = labels
 
-    def _score_nli(self, premises: list[str], hypothesis: str) -> dict[str, float]:
-        windows: list[str] = []
-        for p in premises:
-            for w in _premise_windows(p):
-                if w not in windows:
-                    windows.append(w)
-        if len(premises) > 1:
-            joined = " ".join(premises)
-            if joined not in windows:
-                windows.insert(0, joined)
+    def verify(self, response: GroundedResponse, retrieved: list[NodeWithScore],
+               known_ids: set[str] | None = None) -> VerifiedAnswer:
+        if response.insufficient_evidence or not response.claims:
+            dropped = [ClaimVerdict(c.text, c.citations, "UNSUPPORTED", "model declared insufficient evidence")
+                       for c in response.claims]
+            return VerifiedAnswer("abstained", "Insufficient evidence in the indexed documents to answer.",
+                                  dropped, [])
+        supplied = {chunk_id(n.node): n.node for n in retrieved}
+        verdicts: list[ClaimVerdict] = []
+        nli_jobs: list[tuple[int, str]] = []                        # (verdict index, premise)
+        timings: dict[str, float] = {}
 
-        batch_logits = np.asarray(
-            self.nli.predict([(w, hypothesis) for w in windows], show_progress_bar=False)
-        )
-        scored = []
-        for logits in batch_logits:
-            probs = _softmax(logits.astype(np.float64))
-            scored.append({
-                "contradiction": float(probs[self.label_to_idx["contradiction"]]),
-                "entailment": float(probs[self.label_to_idx["entailment"]]),
-                "neutral": float(probs[self.label_to_idx["neutral"]]),
-            })
-
-        best_entail = max(scored, key=lambda x: x["entailment"])
-        if best_entail["entailment"] >= self.entailment_threshold:
-            return best_entail
-        best_contra = max(scored, key=lambda x: x["contradiction"])
-        if best_contra["contradiction"] > best_entail["entailment"] and best_contra["contradiction"] >= 0.5:
-            return best_contra
-        return best_entail
-
-    def verify(
-        self,
-        response: GroundedResponse,
-        retrieved: list[tuple[Chunk, float]],
-    ) -> VerifiedAnswer:
-        chunk_by_id = {c.chunk_id: c for c, _ in retrieved}
-
-        if not response.answered or not response.claims:
-            reason = response.refusal_reason or "I don't know based on the provided context."
-            return VerifiedAnswer(
-                answered=False,
-                verified_text=f"I don't know. ({reason})" if response.refusal_reason else "I don't know.",
-                claims=[],
-                rejected_claims=[],
-                faithfulness_score=1.0,
-                all_supported=True,
-                raw_response=response,
-            )
-
-        results: list[VerifiedClaimResult] = []
-        supported_sentences: list[str] = []
-        rejected: list[VerifiedClaimResult] = []
-
+        t = time.perf_counter()
         for claim in response.claims:
+            v = ClaimVerdict(claim.text, claim.citations, "UNSUPPORTED", "", calculation=claim.calculation)
+            verdicts.append(v)
             if not claim.citations:
-                res = VerifiedClaimResult(
-                    sentence=claim.sentence,
-                    citations=[],
-                    status="UNGROUNDED_CITATION",
-                    entailment_prob=0.0,
-                    contradiction_prob=0.0,
-                    neutral_prob=1.0,
-                    reason="Claim has no citations.",
-                )
-                results.append(res)
-                rejected.append(res)
+                v.status, v.reason = "UNCITED", "claim has no citation"
                 continue
+            checks = [validate_citation(c, supplied, known_ids) for c in claim.citations]
+            bad = [f"{c.citation.chunk_id}: {c.reason}" for c in checks if not c.valid]
+            if bad:
+                # Rejected, never repaired: a claim with any invalid citation is not shown.
+                v.status, v.reason, v.invalid_citations = "INVALID_CITATION", "; ".join(bad), len(bad)
+                continue
+            # Joint premise: a claim may need several citations together (e.g. a comparison).
+            v.premise = " ".join(dict.fromkeys(evidence_window(c) for c in checks))
+            if claim.calculation:
+                problem = check_calculation(claim.text, claim.calculation, v.premise)
+                v.status, v.reason = ("NUMERIC_MISMATCH", problem) if problem else \
+                    ("DERIVED", "arithmetic reproduced from quoted numbers (NLI not applicable)")
+                continue
+            problem = check_numbers(claim.text, v.premise, checks)
+            if problem:
+                v.status, v.reason = "NUMERIC_MISMATCH", problem
+                continue
+            nli_jobs.append((len(verdicts) - 1, v.premise))
+        timings["citation_validation"] = (time.perf_counter() - t) * 1000
 
-            invalid_spans: list[str] = []
-            premises: list[str] = []
-            for span in claim.citations:
-                chunk = chunk_by_id.get(span.chunk_id)
-                if chunk is None:
-                    invalid_spans.append(f"chunk_id={span.chunk_id} not in retrieved context")
-                elif span.page_number not in chunk.pages:
-                    invalid_spans.append(
-                        f"page_number={span.page_number} not in chunk {span.chunk_id} pages={chunk.pages}"
-                    )
+        t = time.perf_counter()
+        if nli_jobs:
+            logits = np.asarray(self.nli.predict([(p, verdicts[i].text) for i, p in nli_jobs],
+                                                 show_progress_bar=False), dtype=np.float64)
+            probs = _softmax(logits.reshape(len(nli_jobs), -1))
+            for (i, _), p in zip(nli_jobs, probs):
+                v = verdicts[i]
+                v.entailment = float(p[self.label_to_idx["entailment"]])
+                v.contradiction = float(p[self.label_to_idx["contradiction"]])
+                v.neutral = float(p[self.label_to_idx["neutral"]])
+                if v.contradiction >= self.contradiction_threshold and v.contradiction > v.entailment:
+                    v.status, v.reason = "CONTRADICTED", f"NLI contradiction {v.contradiction:.2f}"
+                elif v.entailment >= self.entailment_threshold and v.entailment > v.contradiction:
+                    v.status, v.reason = "SUPPORTED", f"NLI entailment {v.entailment:.2f}"
                 else:
-                    premises.append(chunk.text)
-
-            if invalid_spans or not premises:
-                res = VerifiedClaimResult(
-                    sentence=claim.sentence,
-                    citations=claim.citations,
-                    status="UNGROUNDED_CITATION",
-                    entailment_prob=0.0,
-                    contradiction_prob=0.0,
-                    neutral_prob=1.0,
-                    reason="; ".join(invalid_spans),
-                )
-                results.append(res)
-                rejected.append(res)
-                continue
-
-            probs = self._score_nli(premises, claim.sentence)
-            entail_p = probs["entailment"]
-            contra_p = probs["contradiction"]
-            neut_p = probs["neutral"]
-
-            if contra_p >= entail_p and contra_p >= neut_p:
-                status: ClaimStatus = "CONTRADICTED"
-                reason = f"NLI contradiction ({contra_p:.2f})"
-            elif entail_p >= self.entailment_threshold and entail_p >= neut_p:
-                status = "SUPPORTED"
-                reason = f"NLI entailed ({entail_p:.2f})"
-            else:
-                status = "UNSUPPORTED"
-                reason = f"NLI neutral/low entailment (entail={entail_p:.2f}, neutral={neut_p:.2f})"
-
-            res = VerifiedClaimResult(
-                sentence=claim.sentence,
-                citations=claim.citations,
-                status=status,
-                entailment_prob=entail_p,
-                contradiction_prob=contra_p,
-                neutral_prob=neut_p,
-                reason=reason,
-            )
-            results.append(res)
-            if status == "SUPPORTED":
-                cites = ", ".join(f"[chunk {s.chunk_id}, p.{s.page_number}]" for s in claim.citations)
-                supported_sentences.append(f"{claim.sentence} {cites}")
-            else:
-                rejected.append(res)
-
-        faithfulness = len(supported_sentences) / len(results) if results else 1.0
-        if supported_sentences:
-            verified_text = " ".join(supported_sentences)
-            answered = True
-        else:
-            verified_text = "I don't know. All generated claims failed citation or faithfulness verification."
-            answered = False
-
-        return VerifiedAnswer(
-            answered=answered,
-            verified_text=verified_text,
-            claims=results,
-            rejected_claims=rejected,
-            faithfulness_score=faithfulness,
-            all_supported=(len(rejected) == 0),
-            raw_response=response,
-        )
+                    v.status, v.reason = "UNSUPPORTED", (f"NLI insufficient (entail {v.entailment:.2f}, "
+                                                         f"neutral {v.neutral:.2f})")
+        timings["nli"] = (time.perf_counter() - t) * 1000
+        answer = build_answer(verdicts)
+        answer.timings_ms = timings
+        return answer
 
 
-def evaluate_grounded(
-    index: RerankedHybridIndex,
-    llm,
-    verifier: FaithfulnessVerifier,
-    eval_path: Path,
-    llm_delay: float = 0.0,
-) -> dict:
+def build_answer(verdicts: list[ClaimVerdict]) -> VerifiedAnswer:
+    """The displayed answer is assembled ONLY from passing claims, with numbered references."""
+    refs: list[dict] = []
+    ref_no: dict[tuple, int] = {}
+    sentences = []
+    for v in verdicts:
+        if v.status not in PASSING:
+            continue
+        marks = []
+        for c in v.citations:
+            key = (c.chunk_id, c.page_number)
+            if key not in ref_no:
+                ref_no[key] = len(refs) + 1
+                refs.append({"ref": ref_no[key], "chunk_id": c.chunk_id, "page_number": c.page_number,
+                             "evidence_quote": c.evidence_quote})
+            marks.append(f"[{ref_no[key]}]")
+        sentences.append(f"{v.text.rstrip()} {''.join(dict.fromkeys(marks))}")
+    passed = sum(v.status in PASSING for v in verdicts)
+    if passed == 0:
+        return VerifiedAnswer("rejected", "Insufficient verified evidence: every generated claim failed "
+                              "citation or faithfulness checks.", verdicts, [])
+    status = "verified" if passed == len(verdicts) else "partial"
+    return VerifiedAnswer(status, " ".join(sentences), verdicts, refs)
+
+
+# --------------------------------------------------------------------------- #
+# 5. End-to-end pipeline (used by the API and the benchmark)
+# --------------------------------------------------------------------------- #
+@dataclass
+class PipelineResult:
+    question: str
+    status: str                       # verified | partial | rejected | abstained | retrieval_only | generation_failed
+    answer: str | None
+    claims: list[ClaimVerdict]
+    references: list[dict]
+    sources: list[NodeWithScore]
+    cache_hit: bool = False
+    cache_similarity: float | None = None
+    cache_matched_query: str | None = None
+    timings_ms: dict[str, float] = field(default_factory=dict)
+    error: str | None = None
+    error_kind: str | None = None
+
+    @property
+    def answered(self) -> bool:
+        return self.status in ("verified", "partial")
+
+    @property
+    def insufficient_evidence(self) -> bool:
+        return self.status in ("rejected", "abstained")
+
+
+def known_entities(nodes: Iterable[BaseNode]) -> list[str]:
+    """First word of each company name + ticker, from the document labels (for cache guards)."""
+    out = set()
+    for label in {n.metadata.get("document", "") for n in nodes}:
+        name = re.split(r"[,(|]", label)[0].strip()
+        if name:
+            out.add(name.split()[0])
+        out.update(re.findall(r"\(([A-Z]{2,5})\)", label))
+    return sorted(out)
+
+
+class GroundedRAGPipeline:
+    """cache lookup -> BM25 + dense -> RRF top-20 -> rerank top-4 -> structured generation
+    -> citation validation -> NLI -> cache store (verified answers only)."""
+
+    def __init__(self, index: RerankedHybridIndex, verifier: FaithfulnessVerifier, llm=None,
+                 cache: RedisSemanticCache | None = None, max_concurrent_inference: int | None = None) -> None:
+        self.index, self.verifier, self.llm, self.cache = index, verifier, llm, cache
+        self.known_ids = {chunk_id(n) for n in index.corpus.nodes}
+        # CPU-bound models: limit concurrent inference so threads don't oversubscribe the cores.
+        limit = max_concurrent_inference or int(os.getenv("MAX_CONCURRENT_INFERENCE", "2"))
+        self._inference = threading.BoundedSemaphore(limit)
+
+    def scope(self, document_ids: Iterable[str] | None) -> CacheScope:
+        return CacheScope(PIPELINE_VERSION, self.index.corpus.version, tuple(sorted(set(document_ids or []))))
+
+    def answer(self, question: str, document_ids: Iterable[str] | None = None,
+               use_cache: bool = True) -> PipelineResult:
+        timings: dict[str, float] = {}
+        t_total = time.perf_counter()
+        document_ids = sorted(set(document_ids or [])) or None
+        scope = self.scope(document_ids)
+
+        t = time.perf_counter()
+        qvec = self.index.embed_model.get_query_embedding(question)
+        timings["query_embedding"] = (time.perf_counter() - t) * 1000
+
+        if use_cache and self.cache is not None and self.cache.enabled:
+            t = time.perf_counter()
+            hit = self.cache.lookup(question, np.asarray(qvec, dtype=np.float32), scope)
+            timings["cache_lookup"] = (time.perf_counter() - t) * 1000
+            if hit is not None:
+                result = result_from_cache(question, hit.payload, self.index.corpus)
+                result.cache_hit, result.cache_similarity = True, hit.similarity
+                result.cache_matched_query = hit.matched_query
+                timings["total"] = (time.perf_counter() - t_total) * 1000
+                result.timings_ms = timings
+                return result
+
+        with self._inference:
+            trace = self.index.retrieve_with_trace(QueryBundle(query_str=question, embedding=qvec),
+                                                   TOP_K, document_ids)
+        timings.update(trace.timings_ms)
+        result = PipelineResult(question, "retrieval_only", None, [], [], trace.final)
+        if self.llm is None:
+            timings["total"] = (time.perf_counter() - t_total) * 1000
+            result.timings_ms = timings
+            return result
+
+        gen = generate_structured_answer(self.llm, question, trace.final)
+        timings["generation"] = gen.latency_ms
+        if gen.response is None:
+            result.status, result.error, result.error_kind = "generation_failed", gen.error, gen.error_kind
+            timings["total"] = (time.perf_counter() - t_total) * 1000
+            result.timings_ms = timings
+            return result
+
+        with self._inference:
+            verified = self.verifier.verify(gen.response, trace.final, self.known_ids)
+        timings.update(verified.timings_ms)
+        result.status, result.answer = verified.status, verified.answer
+        result.claims, result.references = verified.claims, verified.references
+
+        # Cache policy: only fully verified answers (every claim passed). Partial answers,
+        # abstentions and failures are recomputed next time.
+        if use_cache and self.cache is not None and verified.status == "verified":
+            t = time.perf_counter()
+            self.cache.store(question, np.asarray(qvec, dtype=np.float32), scope, result_to_payload(result))
+            timings["cache_store"] = (time.perf_counter() - t) * 1000
+        timings["total"] = (time.perf_counter() - t_total) * 1000
+        result.timings_ms = timings
+        return result
+
+
+def result_to_payload(r: PipelineResult) -> dict:
+    return {"status": r.status, "answer": r.answer, "references": r.references,
+            "claims": [{**asdict(c), "citations": [x.model_dump() for x in c.citations]} for c in r.claims],
+            "sources": [[chunk_id(n.node), n.score] for n in r.sources]}
+
+
+def result_from_cache(question: str, payload: dict, corpus: Corpus) -> PipelineResult:
+    by_id = {chunk_id(n): n for n in corpus.nodes}
+    claims = [ClaimVerdict(**{**c, "citations": [Citation(**x) for x in c["citations"]]}) for c in payload["claims"]]
+    sources = [NodeWithScore(node=by_id[cid], score=s) for cid, s in payload["sources"] if cid in by_id]
+    return PipelineResult(question, payload["status"], payload["answer"], claims, payload["references"], sources)
+
+
+def build_index(pdf_paths: list[Path]) -> RerankedHybridIndex:
+    """Build the corpus, or reload it when a persistent Qdrant already holds this exact corpus version.
+
+    Persistent modes (QDRANT_URL / QDRANT_PATH) keep a docstore + manifest in LARP_STORAGE_DIR so a
+    restart skips re-embedding; a changed PDF changes the corpus version and forces a rebuild.
+    """
+    index = RerankedHybridIndex()
+    persistent = bool(os.getenv("QDRANT_URL") or os.getenv("QDRANT_PATH"))
+    store_dir = Path(os.getenv("LARP_STORAGE_DIR", ROOT / "storage"))
+    manifest_path = store_dir / "manifest.json"
+    version = corpus_version(pdf_paths)
+    if persistent and manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("corpus_version") == version and index.dense.count() == manifest.get("nodes"):
+            docstore = SimpleDocumentStore.from_persist_path(str(store_dir / "docstore.json"))
+            nodes = sorted((n for n in docstore.docs.values() if n.metadata.get("content_type") != "table"),
+                           key=lambda n: n.metadata["chunk_id"])
+            index.dense.attach()
+            index.attach_corpus(Corpus([], nodes, docstore, version))
+            log.info("reloaded corpus %s (%d nodes) from %s", version, len(nodes), store_dir)
+            return index
+    index.build_from_pdfs(pdf_paths)
+    if persistent:
+        store_dir.mkdir(parents=True, exist_ok=True)
+        index.corpus.docstore.persist(str(store_dir / "docstore.json"))
+        manifest_path.write_text(json.dumps({"corpus_version": version, "nodes": len(index.corpus.nodes),
+                                             "collection": index.dense.collection}), encoding="utf-8")
+    return index
+
+
+# --------------------------------------------------------------------------- #
+# 6. Evaluation
+# --------------------------------------------------------------------------- #
+def evaluate_grounded(pipeline: GroundedRAGPipeline, eval_path: Path, llm_delay: float = 0.0,
+                      contexts_out: dict | None = None) -> dict:
+    """Quality run with the cache DISABLED, so every question exercises the full pipeline."""
     items = json.loads(eval_path.read_text(encoding="utf-8"))["items"]
-    per_question, retrieval_ms, llm_ms, verify_ms = [], [], [], []
-
+    rows: list[dict] = []
+    stage_ms: dict[str, list[float]] = {}
     for item in items:
-        q = item["user_input"]
-        answerable = item.get("answerable", True)
-        t0 = time.perf_counter()
-        retrieved = index.search(q)
-        retrieval_ms.append((time.perf_counter() - t0) * 1000)
+        res = pipeline.answer(item["user_input"], use_cache=False)
+        if contexts_out is not None:
+            contexts_out[item["user_input"]] = [llm_text(n.node) for n in res.sources]
+        for k, v in res.timings_ms.items():
+            stage_ms.setdefault(k, []).append(v)
+        row = {"id": item["id"], "category": item["category"], "answerable": item.get("answerable", True),
+               **retrieval_metrics(item, res.sources), "status": res.status}
+        if res.status == "generation_failed":
+            row["llm_error"] = f"{res.error_kind}: {res.error}"
+        elif res.status != "retrieval_only":
+            citations = [c for v in res.claims for c in v.citations]
+            row.update(
+                answer=res.answer, claims=len(res.claims), claims_passed=sum(v.status in PASSING for v in res.claims),
+                citations=len(citations),
+                citations_valid=len(citations) - sum(v.invalid_citations for v in res.claims),
+                uncited_claims=sum(v.status == "UNCITED" for v in res.claims),
+                rejected_claims=[{"text": v.text, "status": v.status, "reason": v.reason}
+                                 for v in res.claims if v.status not in PASSING],
+            )
+            row["answer_score"], row["distractor_hit"], row["refused"] = score_answer(
+                res.answer if res.answered else "insufficient evidence", item)
+        if llm_delay:
+            time.sleep(llm_delay)
+        rows.append(row)
 
-        context_norm = " ".join(" ".join(c.text for c, _ in retrieved).split())
-        locations = {(c.doc_id, p) for c, _ in retrieved for p in c.pages}
-        expected_docs = item.get("expected_docs")
-
-        row = {
-            "id": item["id"], "category": item["category"], "answerable": answerable,
-            "retrieved": [f"{c.doc_id}:p{c.pages}" for c, _ in retrieved],
-        }
-        if answerable:
-            facts_found = [f for f in item["key_facts"] if f in context_norm]
-            row["page_hit"] = any((expected_docs is None or d in expected_docs) and p in item["expected_pages"]
-                                  for d, p in locations)
-            row["fact_recall"] = len(facts_found) / len(item["key_facts"])
-            row["facts_missing"] = [f for f in item["key_facts"] if f not in facts_found]
-
-        if llm is not None:
-            raw_resp, gen_ms, error = generate_structured_answer(llm, q, retrieved)
-            if error:
-                row["llm_error"] = error
-            else:
-                llm_ms.append(gen_ms)
-                tv = time.perf_counter()
-                verified = verifier.verify(raw_resp, retrieved)
-                verify_ms.append((time.perf_counter() - tv) * 1000)
-                row["answer"] = verified.verified_text
-                row["faithfulness_score"] = verified.faithfulness_score
-                row["rejected_claims"] = [
-                    {"sentence": rc.sentence, "status": rc.status, "reason": rc.reason}
-                    for rc in verified.rejected_claims
-                ]
-                row["answer_score"], row["distractor_hit"], row["refused"] = score_answer(
-                    verified.verified_text, item
-                )
-            if llm_delay:
-                time.sleep(llm_delay)
-        per_question.append(row)
-
-    answerable_rows = [r for r in per_question if r["answerable"]]
-    summary = {
-        "questions": len(per_question),
-        "page_hit@k": _mean([r["page_hit"] for r in answerable_rows]),
-        "fact_recall@k": _mean([r["fact_recall"] for r in answerable_rows]),
-        "retrieval_p50_ms": percentile(retrieval_ms, 50),
-        "retrieval_p95_ms": percentile(retrieval_ms, 95),
-    }
-    answered = [r for r in per_question if "answer" in r]
-    if llm is not None:
-        summary["llm_answered"] = f"{len(answered)}/{len(per_question)}"
-        if answered:
-            summary["answer_accuracy"] = _mean([r["answer_score"] for r in answered])
-            summary["mean_faithfulness"] = _mean([r["faithfulness_score"] for r in answered])
-            summary["total_rejected_claims"] = sum(len(r["rejected_claims"]) for r in answered)
-            summary["distractor_hits"] = sum(r["distractor_hit"] for r in answered)
-            summary["false_refusals"] = sum(r["refused"] for r in answered if r["answerable"])
-            summary["llm_p50_ms"] = percentile(llm_ms, 50)
-            summary["verify_p50_ms"] = percentile(verify_ms, 50)
-
-    by_category: dict[str, dict] = {}
-    for cat in dict.fromkeys(r["category"] for r in per_question):
-        rows = [r for r in per_question if r["category"] == cat]
-        by_category[cat] = {
-            "n": len(rows),
-            "fact_recall": _mean([r["fact_recall"] for r in rows if r["answerable"]]),
-            "answer_accuracy": _mean([r["answer_score"] for r in rows if "answer_score" in r]),
-        }
-    return {"summary": summary, "by_category": by_category, "questions": per_question}
+    summary = retrieval_summary(rows, stage_ms.get("total", []))
+    summary.pop("retrieval_p50_ms"), summary.pop("retrieval_p95_ms")
+    graded = [r for r in rows if "answer_score" in r]
+    answerable = [r for r in graded if r["answerable"]]
+    unanswerable = [r for r in graded if not r["answerable"]]
+    n_claims = sum(r["claims"] for r in graded)
+    n_cit = sum(r["citations"] for r in graded)
+    summary.update({
+        "llm_answered": f"{len(graded)}/{len(rows)}",
+        "generation_failures": sum(r["status"] == "generation_failed" for r in rows),
+        "answer_accuracy": _mean([r["answer_score"] for r in graded]),
+        "answer_coverage": _mean([r["status"] in ("verified", "partial") for r in answerable]),
+        "correct_abstention_rate": _mean([r["status"] in ("rejected", "abstained") for r in unanswerable]),
+        "false_refusals": sum(r["refused"] for r in answerable),
+        "distractor_hits": sum(r["distractor_hit"] for r in graded),
+        "citation_validity_rate": (sum(r["citations_valid"] for r in graded) / n_cit) if n_cit else None,
+        "unsupported_claim_rate": (1 - sum(r["claims_passed"] for r in graded) / n_claims) if n_claims else None,
+        "claims_total": n_claims,
+    })
+    for k, v in stage_ms.items():
+        summary[f"{k}_p50_ms"] = percentile(v, 50)
+        if k in ("total", "rerank", "generation", "nli"):
+            summary[f"{k}_p95_ms"] = percentile(v, 95)
+    summary["retrieval_p50_ms"] = percentile([sum(t) for t in zip(*(stage_ms.get(k, []) for k in
+                                              ("bm25", "dense", "rrf", "rerank")))], 50)
+    return {"summary": summary, "by_category": by_category(rows), "questions": rows}
 
 
+# --------------------------------------------------------------------------- #
+# CLI
+# --------------------------------------------------------------------------- #
 def run_verify_demo(verifier: FaithfulnessVerifier) -> None:
-    """Offline demo showing citation integrity + NLI filtering on synthetic claims."""
-    sample_chunks = [
-        (Chunk(
-            chunk_id=41,
-            text="[Corvane Systems, Inc. (CRVN) | Form 10-K] CONSOLIDATED STATEMENTS OF OPERATIONS | Net income | Years ended Dec 31, 2024: 51,200 | Years ended Dec 31, 2023: 45,103",
-            pages=[3],
-            start_char=0,
-            doc_id="corvane_systems_CRVN_10k",
-        ), 0.99),
-    ]
-    mock_response = GroundedResponse(
-        answered=True,
-        claims=[
-            CitedClaim(
-                sentence="Corvane Systems reported net income of 45,103 million in fiscal 2023.",
-                citations=[CitationSpan(chunk_id=41, page_number=3)],
-            ),
-            CitedClaim(
-                sentence="Corvane Systems reported net income of 99,999 million in fiscal 2023.",
-                citations=[CitationSpan(chunk_id=41, page_number=3)],
-            ),
-            CitedClaim(
-                sentence="Corvane Systems' CEO is Jane Doe.",
-                citations=[CitationSpan(chunk_id=41, page_number=3)],
-            ),
-            CitedClaim(
-                sentence="Revenue grew 12% due to European expansion.",
-                citations=[CitationSpan(chunk_id=999, page_number=8)],
-            ),
-        ],
-    )
-    verified = verifier.verify(mock_response, sample_chunks)
-    print(f"\nSTAGE 4 VERIFICATION DEMO   [model={NLI_MODEL}, threshold={verifier.entailment_threshold}]")
-    print("-" * 96)
-    for c in verified.claims:
-        print(f"  [{c.status:<20}] {c.sentence}")
-        print(f"      reason={c.reason}  (entail={c.entailment_prob:.2f}, contra={c.contradiction_prob:.2f}, neutral={c.neutral_prob:.2f})")
-    print("-" * 96)
-    print(f"  faithfulness_score: {verified.faithfulness_score:.2f}  ({len(verified.claims) - len(verified.rejected_claims)}/{len(verified.claims)} supported)")
-    print(f"  verified_text:      {verified.verified_text}")
-    print("-" * 96)
+    """Offline demo of every claim status on one hand-built table row (no LLM needed)."""
+    from rag_core import make_node
+    row = make_node(
+        "Net income | Years ended Dec 31, 2024: 45,103 | Years ended Dec 31, 2023: 41,238",
+        chunk_id="demo:p3:table:01:row:12", document_id="demo", source_filename="demo.pdf",
+        document_version="0", page_numbers=[3], page_spans=[[3, 0, 80]], content_type="table_row",
+        chunk_index=12, visible={"document": "Corvane Systems, Inc. (CRVN)", "table": "CONSOLIDATED STATEMENTS "
+                                 "OF OPERATIONS", "units": "presented in millions of U.S. dollars"},
+        extra={"row_label": "Net income", "row_cells": [["Years ended Dec 31, 2024", "45,103"],
+                                                        ["Years ended Dec 31, 2023", "41,238"]]})
+    cite = lambda q, page=3, cid="demo:p3:table:01:row:12": [Citation(chunk_id=cid, page_number=page, evidence_quote=q)]
+    response = GroundedResponse(claims=[
+        Claim(text="Corvane Systems' net income for fiscal 2023 was $41,238 million.",
+              citations=cite("Years ended Dec 31, 2023: 41,238")),
+        Claim(text="Corvane Systems' net income for fiscal 2023 was $45,103 million.",
+              citations=cite("Years ended Dec 31, 2024: 45,103")),
+        Claim(text="Corvane Systems' net income grew from 41,238 to 45,103, an increase of 9.4%.",
+              citations=cite("Years ended Dec 31, 2024: 45,103 | Years ended Dec 31, 2023: 41,238"),
+              calculation="(45,103 - 41,238) / 41,238 * 100 = 9.4"),
+        Claim(text="Corvane Systems' net income for fiscal 2023 was $41,238 million.",
+              citations=cite("Years ended Dec 31, 2023: 41,238", page=9)),
+        Claim(text="Corvane Systems' net income for fiscal 2023 was $41,238 million.",
+              citations=cite("Net income was 41,238 in 2023")),
+        Claim(text="Corvane's CEO is Jane Doe.", citations=[]),
+    ])
+    verified = verifier.verify(response, [NodeWithScore(node=row, score=1.0)])
+    print(f"\nVERIFICATION DEMO   [NLI={NLI_MODEL}, entail>={verifier.entailment_threshold}]")
+    print("-" * 100)
+    for v in verified.claims:
+        print(f"  [{v.status:<16}] {v.text}\n      {v.reason}")
+    print("-" * 100)
+    print(f"  status={verified.status}  answer: {verified.answer}")
+
+
+def make_pipeline(pdfs: list[Path], llm, use_cache: bool = True) -> GroundedRAGPipeline:
+    index = build_index(pdfs)
+    cache = RedisSemanticCache(embedder=index.embed_model, known_entities=known_entities(index.corpus.nodes)) \
+        if use_cache else None
+    return GroundedRAGPipeline(index, FaithfulnessVerifier(), llm, cache)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Phase 5 (Stage 4): grounded citations + NLI faithfulness check")
+    parser = argparse.ArgumentParser(description="Phase 5: grounded citations + NLI verification")
     add_common_args(parser)
-    parser.add_argument("--demo-verify", action="store_true", help="run offline NLI + citation verification demo")
+    parser.add_argument("--demo-verify", action="store_true", help="offline verification demo")
     args = parser.parse_args()
-
-    print(f"[1/4] Loading NLI Faithfulness Verifier ({NLI_MODEL}) ...")
-    verifier = FaithfulnessVerifier()
+    logging.basicConfig(level=logging.INFO)
 
     if args.demo_verify:
-        run_verify_demo(verifier)
+        run_verify_demo(FaithfulnessVerifier())
         return
 
     eval_path, pdfs = EVAL_SETS[args.eval]
-    print(f"[2/4] Structured parsing + company labels for {len(pdfs)} document(s) ...")
-    chunks = labelled_corpus_chunks(pdfs)
-
-    print(f"[3/4] Building RerankedHybridIndex ({RERANK_MODEL}) ...")
-    index = RerankedHybridIndex()
-    build_ms = index.build(chunks)
-
     llm = None if args.retrieval_only else build_llm_client(args.provider)
-    mode = f"grounded+NLI ({llm.model})" if llm else "retrieval-only"
+    print(f"[1/2] Building pipeline over {len(pdfs)} documents (LLM={getattr(llm, 'model', None)}) ...")
+    t0 = time.perf_counter()
+    pipeline = make_pipeline(pdfs, llm, use_cache=False)
+    build_ms = (time.perf_counter() - t0) * 1000
 
     if args.ask:
-        retrieved = index.search(args.ask)
-        for c, score in retrieved:
-            print(f"  chunk {c.chunk_id:>3}  {c.doc_id}  pages={c.pages}  rerank_score={score:.4f}")
-            if args.show_chunks:
-                print("    | " + c.text.replace("\n", "\n    | "))
-        if llm:
-            raw_resp, gen_ms, error = generate_structured_answer(llm, args.ask, retrieved)
-            if error:
-                print(f"\nLLM FAILED: {error}")
-                return
-            verified = verifier.verify(raw_resp, retrieved)
-            print(f"\nVerified Answer ({gen_ms:.0f} ms LLM, faithfulness={verified.faithfulness_score:.2f}):")
-            print(f"  {verified.verified_text}")
-            if verified.rejected_claims:
-                print("\nFlagged / Rejected Claims:")
-                for rc in verified.rejected_claims:
-                    print(f"  - [{rc.status}] {rc.sentence} ({rc.reason})")
+        res = pipeline.answer(args.ask, use_cache=False)
+        print(f"status={res.status}  timings={ {k: round(v) for k, v in res.timings_ms.items()} }")
+        for n in res.sources:
+            print(f"  source {chunk_id(n.node):<44} pages={node_pages(n.node)} rerank={n.score:.3f}")
+        for v in res.claims:
+            print(f"  [{v.status:<16}] {v.text}  ({v.reason})")
+        print(f"\nAnswer: {res.answer}")
+        if res.error:
+            print(f"Error: {res.error_kind}: {res.error}")
         return
 
-    print(f"[4/4] Evaluating grounded pipeline against {eval_path.name} ({mode}) ...")
-    report = evaluate_grounded(index, llm, verifier, eval_path, args.llm_delay)
-    config = {
-        "eval": args.eval, "num_docs": len(pdfs), "num_chunks": len(chunks),
-        "index_build_ms": build_ms, "mode": mode,
-        "chunking": "structured + company label",
-        "retrieval": f"hybrid BM25+dense (RRF top {RERANK_CANDIDATES}) -> {RERANK_MODEL} top {TOP_K}",
-        "verifier": NLI_MODEL,
-        "top_k": TOP_K, "embed_model": EMBED_MODEL, "llm_model": llm.model if llm else None,
-    }
-    print_report(report, config, title="PHASE 5 (STAGE 4) -- GROUNDED CITATIONS + NLI FAITHFULNESS")
+    if llm is None:
+        raise SystemExit("[X] Phase 5 evaluation needs an LLM (set GEMINI_API_KEY) -- or use --demo-verify")
+    print(f"[2/2] Evaluating against {eval_path.name} ...")
+    report = evaluate_grounded(pipeline, eval_path, args.llm_delay)
+    config = {"eval": args.eval, "num_docs": len(pdfs), "num_chunks": len(pipeline.index.corpus.nodes),
+              "index_build_ms": build_ms, "mode": f"grounded+NLI ({llm.model})", "chunking": "structured (Phase 2)",
+              "retrieval": f"hybrid BM25+dense (RRF top {RERANK_CANDIDATES}) -> {RERANK_MODEL} top {TOP_K}",
+              "verifier": NLI_MODEL, "entailment_threshold": ENTAILMENT_THRESHOLD, "cache": "disabled",
+              "top_k": TOP_K, "embed_model": EMBED_MODEL, "llm_model": llm.model,
+              "corpus_version": pipeline.index.corpus.version, **run_metadata()}
+    print_report(report, config, title="PHASE 5 -- GROUNDED CITATIONS + NLI VERIFICATION")
     print(f"\nSaved -> {save_results('phase5_grounded', config, report).relative_to(ROOT)}")
 
 

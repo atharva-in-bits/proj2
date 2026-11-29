@@ -1,121 +1,129 @@
-"""Smoke tests for FastAPI endpoints in api.py without loading ML models."""
+"""FastAPI endpoint tests with a stubbed pipeline (no models loaded)."""
+from __future__ import annotations
+
 import asyncio
 from types import SimpleNamespace
 
 import httpx
+from llama_index.core.schema import NodeWithScore
 
 import api
-from phase1_naive_rag import Chunk
-from phase5_grounded_citations import CitationSpan, VerifiedAnswer, VerifiedClaimResult
+from phase5_grounded_citations import Citation, ClaimVerdict, PipelineResult
+from rag_core import make_node, stable_uuid
 
-
-class _StubIndex:
-    def search(self, question: str, k: int = 4):
-        return [
-            (
-                Chunk(
-                    chunk_id=24,
-                    text="[Corvane Systems, Inc. (CRVN)] Net income 2023: 41,238",
-                    pages=[3],
-                    start_char=0,
-                    doc_id="corvane_systems_CRVN_10k",
-                ),
-                0.99,
-            )
-        ]
+ROW = make_node("Net income | Years ended Dec 31, 2023: 41,238", chunk_id="corvane:p3:table:01:row:12",
+                document_id="corvane_systems_CRVN_10k", source_filename="c.pdf", document_version="v",
+                page_numbers=[3], page_spans=[[3, 0, 45]], content_type="table_row", chunk_index=12,
+                visible={"document": "Corvane Systems, Inc. (CRVN)"}, parent_id="corvane:p3:table:01")
 
 
 class _StubCache:
+    backend_label, errors = "stub://memory", 0
+
     def __init__(self):
-        self.backend_label = "stub://memory"
-        self.stored = {}
+        self.entries = 0
 
-    def embed_query(self, q: str):
-        return [1.0, 0.0]
-
-    def lookup(self, q: str, query_vec=None):
-        if "2023 net income" in q.lower() and self.stored:
-            return SimpleNamespace(
-                similarity=0.96,
-                matched_query=next(iter(self.stored)),
-                answer=next(iter(self.stored.values())),
-            )
-        return None
-
-    def store(self, q: str, chunks, answer: str, query_vec=None):
-        self.stored[q] = answer
-
-    def clear(self) -> int:
-        n = len(self.stored)
-        self.stored.clear()
+    def clear(self):
+        n, self.entries = self.entries, 0
         return n
 
 
-class _StubVerifier:
-    def verify(self, raw, retrieved):
-        claim = VerifiedClaimResult(
-            sentence="Corvane's 2023 net income was 41,238.",
-            citations=[CitationSpan(chunk_id=24, page_number=3)],
-            status="SUPPORTED",
-            entailment_prob=0.98,
-            contradiction_prob=0.01,
-            neutral_prob=0.01,
-            reason="NLI entailed (0.98)",
-        )
-        return VerifiedAnswer(
-            answered=True,
-            verified_text="Corvane's 2023 net income was 41,238. [chunk 24, p.3]",
-            claims=[claim],
-            rejected_claims=[],
-            faithfulness_score=1.0,
-            all_supported=True,
-            raw_response=raw,
-        )
+class _StubPipeline:
+    def __init__(self):
+        self.cache, self.llm = _StubCache(), SimpleNamespace(model="stub-llm")
+        docstore = SimpleNamespace(get_node=lambda nid, raise_error=False: ROW if nid == stable_uuid(
+            "corvane:p3:table:01:row:12") else None)
+        self.index = SimpleNamespace(corpus=SimpleNamespace(nodes=[ROW], version="corpus-v1", docstore=docstore,
+                                                            parent_of=lambda n: SimpleNamespace(text="### T\n| a |")))
+        self.next_status, self.calls = "verified", []
+
+    def answer(self, question, document_ids=None, use_cache=True):
+        self.calls.append((question, document_ids, use_cache))
+        claim = ClaimVerdict("Corvane's 2023 net income was 41,238.", [Citation(
+            chunk_id="corvane:p3:table:01:row:12", page_number=3, evidence_quote="Years ended Dec 31, 2023: 41,238")],
+            "SUPPORTED", "NLI entailment 0.98", entailment=0.98)
+        hit = use_cache and len(self.calls) > 1
+        if self.next_status == "generation_failed":
+            return PipelineResult(question, "generation_failed", None, [], [], [], error="boom",
+                                  error_kind=self.next_kind)
+        return PipelineResult(question, "verified", "Corvane's 2023 net income was 41,238. [1]", [claim],
+                              [{"ref": 1, "chunk_id": "corvane:p3:table:01:row:12", "page_number": 3,
+                                "evidence_quote": "Years ended Dec 31, 2023: 41,238"}],
+                              [NodeWithScore(node=ROW, score=0.99)], cache_hit=hit,
+                              cache_similarity=0.96 if hit else None, timings_ms={"total": 12.3})
 
 
-def _setup_state(monkeypatch):
+def _client(pipe):
     api.state.clear()
-    api.state.update(
-        index=_StubIndex(),
-        num_chunks=224,
-        cache=_StubCache(),
-        verifier=_StubVerifier(),
-        llm=SimpleNamespace(model="stub-llm"),
-        startup_ms=10.0,
-    )
-    monkeypatch.setattr(api, "generate_structured_answer", lambda llm, q, r: (SimpleNamespace(), 12.0, None))
+    api.state.update(pipeline=pipe, startup_ms=10.0)
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=api.app), base_url="http://test")
 
 
-def test_health_query_cache_hit_and_clear(monkeypatch):
-    _setup_state(monkeypatch)
+def test_health_query_cache_hit_chunk_and_clear():
+    pipe = _StubPipeline()
 
-    async def _run():
-        transport = httpx.ASGITransport(app=api.app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-            h = await client.get("/health")
-            assert h.status_code == 200
-            assert h.json()["status"] == "ok"
-            assert h.json()["chunks_indexed"] == 224
+    async def run():
+        async with _client(pipe) as client:
+            h = (await client.get("/health")).json()
+            assert h["status"] == "ok" and h["chunks_indexed"] == 1
+            assert h["documents"] == ["corvane_systems_CRVN_10k"] and h["corpus_version"] == "corpus-v1"
 
-            bad = await client.post("/query", json={"question": "hi"})
+            assert (await client.post("/query", json={"question": "hi"})).status_code == 422
+
+            body = (await client.post("/query", json={"question": "What was Corvane's 2023 net income?"})).json()
+            assert body["answered"] is True and body["verification_status"] == "verified"
+            assert body["insufficient_evidence"] is False and body["faithfulness"] == 1.0
+            assert body["cache"]["hit"] is False
+            assert body["claims"][0]["citations"][0] == {"chunk_id": "corvane:p3:table:01:row:12", "page_number": 3,
+                                                         "evidence_quote": "Years ended Dec 31, 2023: 41,238"}
+            assert body["references"][0]["ref"] == 1
+            assert body["sources"][0]["parent_id"] == "corvane:p3:table:01"
+
+            hit = (await client.post("/query", json={"question": "Tell me Corvane 2023 net income"})).json()
+            assert hit["cache"]["hit"] is True and hit["cache"]["similarity"] == 0.96
+
+            chunk = await client.get("/chunks/corvane:p3:table:01:row:12")
+            assert chunk.status_code == 200 and chunk.json()["parent_markdown"].startswith("### T")
+            assert (await client.get("/chunks/nope")).status_code == 404
+
+            assert (await client.delete("/cache")).json() == {"cleared": 0}
+
+    asyncio.run(run())
+
+
+def test_document_filter_is_validated_and_forwarded():
+    pipe = _StubPipeline()
+
+    async def run():
+        async with _client(pipe) as client:
+            bad = await client.post("/query", json={"question": "Net income 2023?", "document_ids": ["nope"]})
             assert bad.status_code == 422
+            ok = await client.post("/query", json={"question": "Net income 2023?",
+                                                   "document_ids": ["corvane_systems_CRVN_10k"], "use_cache": False})
+            assert ok.status_code == 200
+            assert pipe.calls[-1] == ("Net income 2023?", ["corvane_systems_CRVN_10k"], False)
 
-            miss = await client.post("/query", json={"question": "What was Corvane's 2023 net income?"})
-            assert miss.status_code == 200
-            body1 = miss.json()
-            assert body1["answered"] is True
-            assert body1["cache"]["hit"] is False
-            assert body1["faithfulness"] == 1.0
-            assert body1["claims"][0]["citations"][0] == {"chunk_id": 24, "page_number": 3}
+    asyncio.run(run())
 
-            hit = await client.post("/query", json={"question": "Tell me Corvane 2023 net income"})
-            assert hit.status_code == 200
-            body2 = hit.json()
-            assert body2["cache"]["hit"] is True
-            assert body2["cache"]["similarity"] == 0.96
 
-            cleared = await client.delete("/cache")
-            assert cleared.status_code == 200
-            assert cleared.json() == {"cleared": 1}
+def test_generation_failures_map_to_http_errors():
+    pipe = _StubPipeline()
+    pipe.next_status = "generation_failed"
 
-    asyncio.run(_run())
+    async def run():
+        async with _client(pipe) as client:
+            pipe.next_kind = "unavailable"
+            assert (await client.post("/query", json={"question": "Net income 2023?"})).status_code == 503
+            pipe.next_kind = "invalid_output"
+            assert (await client.post("/query", json={"question": "Net income 2023?"})).status_code == 502
+
+    asyncio.run(run())
+
+
+def test_openapi_schema_is_served():
+    async def run():
+        async with _client(_StubPipeline()) as client:
+            schema = (await client.get("/openapi.json")).json()
+            assert {"/health", "/query", "/cache", "/chunks/{chunk_id}"} <= set(schema["paths"])
+
+    asyncio.run(run())

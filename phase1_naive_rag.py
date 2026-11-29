@@ -1,8 +1,10 @@
 """
 Phase 1: Naive RAG baseline.
 
-Pipeline: PDFs -> raw text -> fixed-size character chunks -> dense embeddings
-(BAAI/bge-small-en-v1.5) -> in-memory Qdrant -> top-k search -> optional LLM answer.
+Pipeline: PDFs -> raw text -> fixed-size character chunks (LlamaIndex TextNodes)
+-> dense embeddings (BAAI/bge-small-en-v1.5) -> Qdrant via LlamaIndex -> top-k -> optional LLM answer.
+
+This file also holds the shared LLM adapters and the evaluation loop used by every phase.
 
 Run:
   python phase1_naive_rag.py
@@ -15,19 +17,21 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import platform
 import re
 import statistics
+import subprocess
 import time
-from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pymupdf
-from dotenv import load_dotenv
-from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointStruct, VectorParams
-from sentence_transformers import SentenceTransformer
+from llama_index.core.schema import NodeWithScore, TextNode
 
-load_dotenv()
+from rag_core import (
+    EMBED_MODEL, DenseIndex, chunk_id, doc_id, file_version, llm_text, make_node,
+    node_pages,
+)
 
 ROOT = Path(__file__).resolve().parent
 RESULTS_DIR = ROOT / "results"
@@ -35,32 +39,22 @@ RESULTS_DIR = ROOT / "results"
 EVAL_SETS = {
     "v1": (ROOT / "data" / "eval_dataset.json", [ROOT / "data" / "sample_10k.pdf"]),
     "v2": (ROOT / "data" / "eval_dataset_v2.json", sorted((ROOT / "data" / "corpus").glob("*.pdf"))),
+    "v3": (ROOT / "data" / "eval_dataset_v3.json", sorted((ROOT / "data" / "corpus").glob("*.pdf"))),
 }
 DEFAULT_EVAL = "v2"
 
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 50
 TOP_K = 4
-COLLECTION = "rag_chunks"
-
-EMBED_MODEL = "BAAI/bge-small-en-v1.5"
-# BGE asymmetric retrieval requires this prefix on queries only, not indexed passages.
-BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 
 REFUSAL_PATTERN = re.compile(
     r"i don't know|i do not know|not (?:contain|provide|mention|include|state|specif|disclose|available)"
-    r"|no information|cannot (?:determine|find|answer)|unable to (?:determine|find|answer)",
+    r"|no information|cannot (?:determine|find|answer)|unable to (?:determine|find|answer)"
+    r"|insufficient evidence",
     re.IGNORECASE,
 )
 
-
-@dataclass
-class Chunk:
-    chunk_id: int
-    text: str
-    pages: list[int]      # 1-based source page numbers spanned by this chunk
-    start_char: int
-    doc_id: str = ""
+Retrieved = list[NodeWithScore]
 
 
 def load_pages(pdf_path: Path) -> list[str]:
@@ -69,9 +63,10 @@ def load_pages(pdf_path: Path) -> list[str]:
         return [page.get_text() for page in doc]
 
 
-def naive_chunk(pages: list[str], doc_id: str = "", start_id: int = 0,
-                size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) -> list[Chunk]:
+def naive_chunk(pages: list[str], pdf_path: Path, size: int = CHUNK_SIZE,
+                overlap: int = CHUNK_OVERLAP) -> list[TextNode]:
     """Slice concatenated document text into overlapping fixed-width windows while tracking page spans."""
+    document_id, version = pdf_path.stem, file_version(pdf_path)
     full_text = ""
     page_ranges: list[tuple[int, int, int]] = []          # (page_no, start, end)
     for page_no, text in enumerate(pages, start=1):
@@ -79,57 +74,51 @@ def naive_chunk(pages: list[str], doc_id: str = "", start_id: int = 0,
         full_text += text + "\n"
         page_ranges.append((page_no, start, len(full_text)))
 
-    chunks: list[Chunk] = []
+    nodes: list[TextNode] = []
     step = size - overlap
     for start in range(0, len(full_text), step):
         end = min(start + size, len(full_text))
         text = full_text[start:end]
         if text.strip():
-            pages_hit = [p for p, s, e in page_ranges if s < end and e > start]
-            chunks.append(Chunk(start_id + len(chunks), text, pages_hit, start, doc_id))
+            spans = [[p, max(s, start) - start, min(e, end) - start] for p, s, e in page_ranges
+                     if s < end and e > start]
+            nodes.append(make_node(
+                text, chunk_id=f"{document_id}:naive:{len(nodes):03d}", document_id=document_id,
+                source_filename=pdf_path.name, document_version=version,
+                page_numbers=[sp[0] for sp in spans], page_spans=spans,
+                content_type="naive", chunk_index=len(nodes),
+            ))
         if end == len(full_text):
             break
-    return chunks
+    return nodes
 
 
-def naive_corpus_chunks(pdf_paths: list[Path]) -> list[Chunk]:
-    """Chunk each document independently with globally unique chunk IDs."""
-    chunks: list[Chunk] = []
+def naive_corpus_chunks(pdf_paths: list[Path]) -> list[TextNode]:
+    """Chunk each document independently; ids are unique because they include the document id."""
+    nodes: list[TextNode] = []
     for path in pdf_paths:
-        chunks += naive_chunk(load_pages(path), doc_id=path.stem, start_id=len(chunks))
-    return chunks
+        nodes += naive_chunk(load_pages(path), path)
+    return nodes
 
 
 class NaiveVectorIndex:
-    """Dense vector index backed by Qdrant."""
+    """Dense-only retrieval over Qdrant (through LlamaIndex)."""
 
-    def __init__(self, embed_model_name: str = EMBED_MODEL) -> None:
-        self.embedder = SentenceTransformer(embed_model_name)
-        self.dim = self.embedder.get_embedding_dimension()
-        self.qdrant = QdrantClient(location=os.getenv("QDRANT_LOCATION", ":memory:"))
+    def __init__(self, dense: DenseIndex | None = None) -> None:
+        self.dense = dense or DenseIndex()
 
-    def build(self, chunks: list[Chunk]) -> float:
-        """Embed every chunk and upsert into Qdrant. Returns build time in ms."""
+    @property
+    def embed_model(self):
+        return self.dense.embed_model
+
+    def build(self, nodes: list[TextNode]) -> float:
+        """Embed every node and upsert into Qdrant. Returns build time in ms."""
         t0 = time.perf_counter()
-        if self.qdrant.collection_exists(COLLECTION):
-            self.qdrant.delete_collection(COLLECTION)
-        self.qdrant.create_collection(
-            COLLECTION, vectors_config=VectorParams(size=self.dim, distance=Distance.COSINE)
-        )
-        vectors = self.embedder.encode([c.text for c in chunks], normalize_embeddings=True,
-                                       batch_size=32, show_progress_bar=False)
-        self.qdrant.upsert(
-            COLLECTION,
-            points=[PointStruct(id=c.chunk_id, vector=v.tolist(), payload=asdict(c))
-                    for c, v in zip(chunks, vectors)],
-        )
+        self.dense.build(nodes=nodes)
         return (time.perf_counter() - t0) * 1000
 
-    def search(self, question: str, k: int = TOP_K) -> list[tuple[Chunk, float]]:
-        """Embed the question, return the k nearest chunks with cosine scores."""
-        qvec = self.embedder.encode(BGE_QUERY_PREFIX + question, normalize_embeddings=True)
-        hits = self.qdrant.query_points(COLLECTION, query=qvec.tolist(), limit=k).points
-        return [(Chunk(**h.payload), h.score) for h in hits]
+    def search(self, question: str, k: int = TOP_K, document_ids=None) -> Retrieved:
+        return self.dense.search(question, k, document_ids)
 
 
 # --------------------------------------------------------------------------- #
@@ -237,14 +226,20 @@ def build_llm_client(provider: str | None = None):
     return {"gemini": GeminiLLM, "claude": ClaudeLLM}[provider]()
 
 
-def generate_answer(llm, question: str, retrieved: list[tuple[Chunk, float]]) -> tuple[str | None, float, str | None]:
-    """Generate a response from retrieved chunks, returning `(answer, latency_ms, error)`."""
-    context = "\n\n".join(
-        f"[source: {c.doc_id} | page {c.pages} | chunk {c.chunk_id}]\n{c.text}" for c, _ in retrieved
+def format_context(retrieved: Retrieved) -> str:
+    """Context block shown to the LLM: a citation header per chunk, then its LLM-visible content."""
+    return "\n\n".join(
+        f"[chunk_id={chunk_id(n.node)} | document={doc_id(n.node)} | pages={node_pages(n.node)}]\n"
+        f"{llm_text(n.node)}"
+        for n in retrieved
     )
+
+
+def generate_answer(llm, question: str, retrieved: Retrieved) -> tuple[str | None, float, str | None]:
+    """Generate a free-text response from retrieved chunks, returning `(answer, latency_ms, error)`."""
     t0 = time.perf_counter()
     try:
-        answer = llm.complete(SYSTEM_PROMPT, f"Context:\n{context}\n\nQuestion: {question}")
+        answer = llm.complete(SYSTEM_PROMPT, f"Context:\n{format_context(retrieved)}\n\nQuestion: {question}")
         return answer, (time.perf_counter() - t0) * 1000, None
     except LLMUnavailable as e:
         return None, (time.perf_counter() - t0) * 1000, str(e)
@@ -271,8 +266,67 @@ def score_answer(answer: str, item: dict) -> tuple[float, bool, bool]:
     distractor_hit = any(d in answer for d in item.get("distractors", []))
     if not item.get("answerable", True):
         return (1.0 if refused and not distractor_hit else 0.0), distractor_hit, refused
-    facts = item["key_facts"]
+    # Derived questions are graded on the computed result (not printed in the PDF) plus the inputs.
+    facts = item["key_facts"] + item.get("derived_facts", [])
     return sum(f.lower() in answer.lower() for f in facts) / len(facts), distractor_hit, refused
+
+
+def retrieval_metrics(item: dict, retrieved: Retrieved) -> dict:
+    """Retrieval-quality fields for one eval item (shared by every phase's evaluator).
+
+    Relevant evidence = the (document, page) pairs in the item's ground truth.
+      page_hit     any retrieved chunk lies on a relevant page
+      recall@k     fraction of relevant (document, page) pairs covered by the top k
+      mrr          1 / rank of the first relevant chunk (0 if none)
+      fact_recall  fraction of exact key facts present in the context the LLM sees
+    """
+    row = {"retrieved": [f"{chunk_id(n.node)}:p{node_pages(n.node)}" for n in retrieved]}
+    if not item.get("answerable", True):
+        return row
+    context_norm = " ".join(" ".join(llm_text(n.node) for n in retrieved).split())
+    expected_docs = item.get("expected_docs") or sorted({doc_id(n.node) for n in retrieved})
+    relevant = {(d, p) for d in expected_docs for p in item["expected_pages"]}
+    covered: set[tuple[str, int]] = set()
+    first_rank = None
+    for rank, n in enumerate(retrieved, start=1):
+        hits = {(doc_id(n.node), p) for p in node_pages(n.node)} & relevant
+        if hits and first_rank is None:
+            first_rank = rank
+        covered |= hits
+    facts_found = [f for f in item["key_facts"] if f in context_norm]
+    row.update(
+        page_hit=bool(covered),
+        recall_at_k=len(covered) / len(relevant) if relevant else None,
+        mrr=1.0 / first_rank if first_rank else 0.0,
+        fact_recall=len(facts_found) / len(item["key_facts"]),
+        facts_missing=[f for f in item["key_facts"] if f not in facts_found],
+    )
+    return row
+
+
+def retrieval_summary(rows: list[dict], retrieval_ms: list[float]) -> dict:
+    answerable = [r for r in rows if r["answerable"]]
+    return {
+        "questions": len(rows),
+        "page_hit@k": _mean([r["page_hit"] for r in answerable]),
+        "recall@k": _mean([r["recall_at_k"] for r in answerable if r["recall_at_k"] is not None]),
+        "mrr@k": _mean([r["mrr"] for r in answerable]),
+        "fact_recall@k": _mean([r["fact_recall"] for r in answerable]),
+        "retrieval_p50_ms": percentile(retrieval_ms, 50),
+        "retrieval_p95_ms": percentile(retrieval_ms, 95),
+    }
+
+
+def by_category(rows: list[dict]) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    for cat in dict.fromkeys(r["category"] for r in rows):
+        cat_rows = [r for r in rows if r["category"] == cat]
+        out[cat] = {
+            "n": len(cat_rows),
+            "fact_recall": _mean([r["fact_recall"] for r in cat_rows if r["answerable"]]),
+            "answer_accuracy": _mean([r["answer_score"] for r in cat_rows if "answer_score" in r]),
+        }
+    return out
 
 
 def evaluate(index, llm, repeats: int, eval_path: Path, llm_delay: float = 0.0) -> dict:
@@ -281,27 +335,14 @@ def evaluate(index, llm, repeats: int, eval_path: Path, llm_delay: float = 0.0) 
 
     for item in items:
         q = item["user_input"]
-        answerable = item.get("answerable", True)
         # Repeat retrieval to obtain stable P50/P95 latency measurements.
-        for _ in range(repeats):
+        for _ in range(max(1, repeats)):
             t0 = time.perf_counter()
             retrieved = index.search(q)
             retrieval_ms.append((time.perf_counter() - t0) * 1000)
 
-        context_norm = " ".join(" ".join(c.text for c, _ in retrieved).split())
-        locations = {(c.doc_id, p) for c, _ in retrieved for p in c.pages}
-        expected_docs = item.get("expected_docs")
-
-        row = {
-            "id": item["id"], "category": item["category"], "answerable": answerable,
-            "retrieved": [f"{c.doc_id}:p{c.pages}" for c, _ in retrieved],
-        }
-        if answerable:
-            facts_found = [f for f in item["key_facts"] if f in context_norm]
-            row["page_hit"] = any((expected_docs is None or d in expected_docs) and p in item["expected_pages"]
-                                  for d, p in locations)
-            row["fact_recall"] = len(facts_found) / len(item["key_facts"])
-            row["facts_missing"] = [f for f in item["key_facts"] if f not in facts_found]
+        row = {"id": item["id"], "category": item["category"], "answerable": item.get("answerable", True),
+               **retrieval_metrics(item, retrieved)}
 
         if llm is not None:
             answer, ms, error = generate_answer(llm, q, retrieved)
@@ -316,14 +357,7 @@ def evaluate(index, llm, repeats: int, eval_path: Path, llm_delay: float = 0.0) 
                 time.sleep(llm_delay)
         per_question.append(row)
 
-    answerable_rows = [r for r in per_question if r["answerable"]]
-    summary = {
-        "questions": len(per_question),
-        "page_hit@k": _mean([r["page_hit"] for r in answerable_rows]),
-        "fact_recall@k": _mean([r["fact_recall"] for r in answerable_rows]),
-        "retrieval_p50_ms": percentile(retrieval_ms, 50),
-        "retrieval_p95_ms": percentile(retrieval_ms, 95),
-    }
+    summary = retrieval_summary(per_question, retrieval_ms)
     answered = [r for r in per_question if "answer" in r]
     if llm is not None:
         summary["llm_answered"] = f"{len(answered)}/{len(per_question)}"
@@ -333,16 +367,24 @@ def evaluate(index, llm, repeats: int, eval_path: Path, llm_delay: float = 0.0) 
             summary["false_refusals"] = sum(r["refused"] for r in answered if r["answerable"])
             summary["llm_p50_ms"] = percentile(llm_ms, 50)
             summary["llm_p95_ms"] = percentile(llm_ms, 95)
+    return {"summary": summary, "by_category": by_category(per_question), "questions": per_question}
 
-    by_category: dict[str, dict] = {}
-    for cat in dict.fromkeys(r["category"] for r in per_question):
-        rows = [r for r in per_question if r["category"] == cat]
-        by_category[cat] = {
-            "n": len(rows),
-            "fact_recall": _mean([r["fact_recall"] for r in rows if r["answerable"]]),
-            "answer_accuracy": _mean([r["answer_score"] for r in rows if "answer_score" in r]),
-        }
-    return {"summary": summary, "by_category": by_category, "questions": per_question}
+
+def run_metadata() -> dict:
+    """Provenance recorded with every result file, so numbers can be traced to code and machine."""
+    try:
+        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
+                                text=True, timeout=5).stdout.strip()
+        dirty = bool(subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True,
+                                    text=True, timeout=5).stdout.strip())
+    except (OSError, subprocess.SubprocessError):
+        commit, dirty = None, None
+    return {
+        "date_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "git_commit": commit, "git_dirty": dirty,
+        "python": platform.python_version(), "platform": platform.platform(),
+        "processor": platform.processor(), "cpu_count": os.cpu_count(),
+    }
 
 
 def _fmt(v) -> str:
@@ -404,10 +446,10 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
 
 def run_ask(index, llm, question: str, show_chunks: bool) -> None:
     retrieved = index.search(question)
-    for c, score in retrieved:
-        print(f"  chunk {c.chunk_id:>3}  {c.doc_id}  pages={c.pages}  score={score:.3f}")
+    for n in retrieved:
+        print(f"  {chunk_id(n.node):<44} pages={node_pages(n.node)}  score={n.score:.3f}")
         if show_chunks:
-            print("    | " + c.text.replace("\n", "\n    | "))
+            print("    | " + llm_text(n.node).replace("\n", "\n    | "))
     if llm:
         answer, ms, error = generate_answer(llm, question, retrieved)
         print(f"\nAnswer ({ms:.0f} ms): {answer if answer is not None else 'FAILED -- ' + error}")
@@ -422,7 +464,7 @@ def main() -> None:
     print(f"[1/3] Loading + chunking {len(pdfs)} document(s) ...")
     chunks = naive_corpus_chunks(pdfs)
 
-    print(f"[2/3] Loading embedding model {EMBED_MODEL} and indexing {len(chunks)} chunks ...")
+    print(f"[2/3] Loading embedding model {EMBED_MODEL} and indexing {len(chunks)} nodes ...")
     index = NaiveVectorIndex()
     build_ms = index.build(chunks)
 
@@ -440,7 +482,7 @@ def main() -> None:
     config = {"eval": args.eval, "num_docs": len(pdfs), "num_chunks": len(chunks),
               "index_build_ms": build_ms, "mode": mode,
               "chunking": f"naive {CHUNK_SIZE}/{CHUNK_OVERLAP} chars", "top_k": TOP_K,
-              "embed_model": EMBED_MODEL, "llm_model": llm.model if llm else None}
+              "embed_model": EMBED_MODEL, "llm_model": llm.model if llm else None, **run_metadata()}
     print_report(report, config)
     print(f"Saved -> {save_results('phase1_naive', config, report).relative_to(ROOT)}")
 

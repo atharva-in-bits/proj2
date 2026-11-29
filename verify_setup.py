@@ -31,9 +31,15 @@ def main():
     from dotenv import load_dotenv
     load_dotenv()
 
-    required_env_vars = ["APP_ENV", "QDRANT_LOCATION", "REDIS_HOST", "REDIS_PORT", "LLM_API_KEY"]
+    # Qdrant and Redis have working defaults (in-memory / auto); only the app mode is required.
+    required_env_vars = ["APP_ENV"]
     print("\n[2] Environment Variables (.env):")
     missing_vars = []
+    for var in ("GEMINI_API_KEY", "ANTHROPIC_API_KEY", "QDRANT_URL", "QDRANT_PATH", "REDIS_URL", "CACHE_BACKEND"):
+        if os.getenv(var):
+            print(f"    [✓] {var}: {mask_value(os.getenv(var)) if 'KEY' in var else os.getenv(var)}")
+    if not (os.getenv("GEMINI_API_KEY") or os.getenv("ANTHROPIC_API_KEY")):
+        print("    [!] No LLM key set: the API will run in retrieval-only mode.")
     for var in required_env_vars:
         val = os.getenv(var)
         if val is not None:
@@ -57,6 +63,10 @@ def main():
         ("qdrant-client", "qdrant_client"),
         ("pymupdf (fitz)", "fitz"),
         ("rank-bm25", "rank_bm25"),
+        ("llama-index-core", "llama_index.core"),
+        ("llama-index-vector-stores-qdrant", "llama_index.vector_stores.qdrant"),
+        ("llama-index-embeddings-huggingface", "llama_index.embeddings.huggingface"),
+        ("redis", "redis"),
         ("sentence-transformers", "sentence_transformers"),
         ("ragas", "ragas"),
         ("pytest", "pytest"),

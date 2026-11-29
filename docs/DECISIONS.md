@@ -429,3 +429,33 @@ On a single-document corpus (v1) this didn't matter, because every chunk was fro
 
 **Incomplete:** the Gemini API key hit its quota limit ("You exceeded your current quota") during p4's RAGAS grading and all of p5's answers. After the quota resets, re-run:
 `python phase6_benchmark.py --run --phases p5` then `python phase6_benchmark.py --ragas --phases p4 p5`.
+
+## D-016 — Compliance refactor: LlamaIndex, Markdown tables, semantic chunks, verified citations (2026-11-29)
+
+Full audit: `docs/COMPLIANCE.md`. Structured rationale: `docs/DESIGN_DECISIONS.md`.
+
+**What changed**
+- **LlamaIndex is now the data model and ingestion pipeline.** `Document` → custom `StructureAwareNodeParser` → `TextNode`s → `IngestionPipeline` → `QdrantVectorStore`. BM25, RRF and the reranker sit behind `BaseRetriever` / `BaseNodePostprocessor`. Shared code lives in `rag_core.py`.
+- **Phase 1 reproduces its old numbers exactly through LlamaIndex** (page hit 0.870, fact recall 0.449 on v2, retrieval-only). The swap changed the plumbing, not the behaviour.
+- **Phase 2** now emits Markdown table parents (docstore, not embedded) and self-contained row children, detects bold-lead sub-headings ("Revenue", "Note 7 - Debt"), removes headers/footers only when they repeat, and chunks prose semantically (BGE similarity breakpoints at the document's 20th percentile, 384/480-token target/max, 64-token sentence-aligned overlap). The company label moved from Phase 3 into Phase 2 metadata, so it fixes D-010 at the layer where it belongs.
+- **Phase 3** tokenizer keeps identifiers whole and also emits their parts (`TLF-2029-C`, `ERR_CONNECTION_RESET`, `v2.1.0`).
+- **Phase 4 cache** puts pipeline version, corpus version and document filter **in the Redis key**, adds quarter/identifier/entity/negation guards, a bounded per-scope index, graceful degradation on Redis errors, and an explicit production mode (no silent FakeRedis).
+- **Phase 5** citations carry a verbatim `evidence_quote`, checked against the chunk text and the page span. Deterministic numeric checks (numbers, scale words, year column, sign) and arithmetic checks for derived claims run before NLI. The answer is built only from passing claims. Only fully verified answers are cached.
+- Eval **v3** = v2 + 6 items (derived, cross-section, citation-sensitive, exact identifier, unanswerable). v2 is unchanged.
+- Old result files moved to `results/legacy_47b7704/`; they describe the old code and are not mixed with new runs.
+
+**Retrieval-only measurements on eval v2 (new code, 2026-11-29)**
+
+| Phase | page hit | recall@4 | MRR@4 | fact recall | retrieval P50 |
+|---|---|---|---|---|---|
+| p1 naive | 0.870 | 0.826 | 0.630 | 0.449 | 41 ms |
+| p2 structured (dense) | 0.783 | 0.761 | 0.696 | 0.754 | 18 ms |
+| p3 hybrid | 0.913 | 0.913 | 0.808 | 0.884 | 20 ms |
+| p4 + rerank (lean passage) | 0.957 | 0.957 | 0.837 | 0.884 | ~4.5 s |
+
+**Findings**
+- New p2 fact recall is 0.754 (old p2: 0.536). Several things changed at once (document label as visible metadata, units, sub-headings, semantic chunks), so this run does not say which one caused the gain. Not ablated.
+- New p3 (0.884) is one question below old p3 (0.928): `paraphrase_orlt_tax_bill` lost the tax row to the MD&A tax paragraph at the top-4 cutoff. Not tuned away.
+- The reranker raises page hit and MRR, but on fact recall it only *matches* hybrid, and only after a change to its input: feeding it the full metadata header (with the ~30-token units caption) gave 0.841. The lean passage (document + table/section + text) gave 0.884 and ~16% lower latency. **This choice was made after looking at eval v2.**
+- The reranker prefers fluent prose over pipe-formatted rows (seen on the corpus and on the test fixture). Recorded in KNOWN_LIMITATIONS.md.
+- End-to-end benchmark (with Gemini answers and RAGAS): see `docs/BENCHMARK.md`.

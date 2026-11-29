@@ -255,21 +255,101 @@ def build() -> list[dict]:
     return items
 
 
-def main() -> None:
-    items = build()
+def build_v3_extra() -> list[dict]:
+    """Extra categories for eval v3 (v2 + these). Ground truth again comes from the generator's
+    numbers, never from the pipeline being evaluated.
+
+    `derived_facts` hold computed answers that do NOT appear verbatim in the documents; answer
+    scoring requires them, retrieval fact-recall uses only `key_facts` (which are in the PDFs).
+    """
+    items = []
+    inc, cv = INC["CRVN"], C["CRVN"]
+
+    # --- numerical_derived: needs arithmetic over cited table values ------- #
+    op, rev = inc["operating_income"][0], inc["revenue"][0]
+    margin = f"{op / rev * 100:.1f}%"
+    it = item(
+        "derived_crvn_operating_margin_2024", "numerical_derived",
+        "What was Corvane Systems' operating margin in fiscal 2024, i.e. operating income as a percentage of "
+        "total net revenue?",
+        f"Operating income of ${n(op)} million divided by total net revenue of ${n(rev)} million gives an "
+        f"operating margin of about {margin}.",
+        ["CRVN"], [3], [n(op), n(rev)],
+        distractors=[f"{inc['operating_income'][1] / inc['revenue'][1] * 100:.1f}%"],
+        why="Derived value: the margin is not printed anywhere; the verifier must check the arithmetic.")
+    it["derived_facts"] = [margin]
+    items.append(it)
+    ni = INC["NMBD"]["net_income"]
+    diff = n(ni[0] - ni[1])
+    it = item(
+        "derived_nmbd_net_income_change", "numerical_derived",
+        "By how much did Nimbus Dynamics' net income change from fiscal 2023 to fiscal 2024?",
+        f"Net income went from ${n(ni[1])} million to ${n(ni[0])} million, a change of ${diff} million.",
+        ["NMBD"], [3], [n(ni[0]), n(ni[1])],
+        why="Difference of two columns of the same row.")
+    it["derived_facts"] = [diff]
+    items.append(it)
+
+    # --- cross_section: one company, two sections (MD&A prose + table) ---- #
+    etr, tax = M["CRVN"]["etr"], inc["tax"][0]
+    items.append(item(
+        "cross_section_crvn_tax", "cross_section",
+        "What was Corvane Systems' effective tax rate in fiscal 2024, and what was its provision for income "
+        "taxes that year?",
+        f"The effective tax rate was {etr:.1f}% and the provision for income taxes was ${n(tax)} million.",
+        ["CRVN"], [2, 3], [f"{etr:.1f}%", n(tax)],
+        distractors=[f"{M['CRVN']['etr_prev']:.1f}%", n(inc["tax"][1])],
+        why="The rate is only in MD&A prose (page 2); the amount only in the income statement (page 3)."))
+
+    # --- citation_sensitive: neighbouring year columns -------------------- #
+    hr = INC["HLBD"]["revenue"]
+    items.append(item(
+        "citation_year_hlbd_revenue_2022", "citation_sensitive",
+        "What was Halberd Semiconductor's total net revenue in fiscal 2022?",
+        f"Halberd's total net revenue for fiscal 2022 was ${n(hr[2])} million.",
+        ["HLBD"], [3], [n(hr[2])],
+        distractors=[n(hr[0]), n(hr[1])],
+        why="All three years sit in one row chunk; a correct citation must point at the 2022 cell."))
+
+    # --- exact_identifier ------------------------------------------------- #
+    items.append(item(
+        "exact_id_seg_ctl_01", "exact_identifier",
+        f"Which company's Products segment has the internal segment code {cv.seg_products}?",
+        f"{cv.seg_products} is the Products segment code of {cv.name}.",
+        ["CRVN"], [5], ["Corvane"],
+        distractors=[C[t].name.split()[0] for t in C if t != "CRVN"],
+        why="Exact identifier lookup; sibling codes (SEG-PRD-01, SEG-PWR-01, SEG-HW-01) look alike."))
+
+    # --- unanswerable ----------------------------------------------------- #
+    items.append(item(
+        "unanswerable_orlt_q3_revenue", "unanswerable",
+        "What was Orinoco Logistics' revenue in the third quarter of fiscal 2024?",
+        REFUSAL_REFERENCE, ["ORLT"], [], [], answerable=False,
+        distractors=[n(INC["ORLT"]["revenue"][0])],
+        why="Only annual figures exist; the annual total is a tempting wrong answer."))
+    return items
+
+
+def write(path, dataset: str, items: list[dict]) -> None:
     payload = {
-        "dataset": "four_company_10k_fy2024_v2",
+        "dataset": dataset,
         "corpus": [c.doc_id for c in COMPANIES],
         "units_note": "All currency amounts are in millions of USD unless stated otherwise.",
         "items": items,
     }
-    OUT_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     counts: dict[str, int] = {}
     for it in items:
         counts[it["category"]] = counts.get(it["category"], 0) + 1
-    print(f"[OK] Wrote {OUT_PATH.relative_to(PROJECT_ROOT)} with {len(items)} questions")
+    print(f"[OK] Wrote {path.relative_to(PROJECT_ROOT)} with {len(items)} questions")
     for cat, k in counts.items():
         print(f"     {cat:<20}{k}")
+
+
+def main() -> None:
+    items = build()
+    write(OUT_PATH, "four_company_10k_fy2024_v2", items)
+    write(OUT_PATH.with_name("eval_dataset_v3.json"), "four_company_10k_fy2024_v3", items + build_v3_extra())
 
 
 if __name__ == "__main__":

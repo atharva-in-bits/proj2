@@ -1,68 +1,169 @@
-# LARP — Multi-Stage Financial RAG Pipeline
+# LARP — Verified RAG for Financial and Technical PDFs
 
-A multi-stage Retrieval-Augmented Generation (RAG) and verification pipeline for 10-K financial filings, built incrementally with phase-by-phase evaluations and RAGAS benchmarks.
+Standard RAG breaks on financial filings in three ways:
 
-## Architecture
+1. Naive chunking separates a number from its year and metric.
+2. Dense search blurs exact identifiers like `TLF-2030-A`.
+3. LLMs cite sources that don't say what the answer claims.
+
+LARP fixes each with a multi-stage pipeline built on **LlamaIndex**:
+
+- structure-aware PyMuPDF ingestion with Markdown tables
+- hybrid BM25 + Qdrant retrieval fused with RRF
+- cross-encoder reranking
+- a guarded Redis semantic cache
+- claim-level citations that are checked deterministically and by an independent NLI model before they
+  are shown
 
 ```text
-PDFs
- └─► Structure-aware ingestion (PyMuPDF table rows + heading-prefixed prose + doc headers)
-      └─► Hybrid retrieval (Qdrant dense bge-small-en-v1.5 + BM25, fused with RRF k=60)
-           └─► Cross-encoder reranker (BAAI/bge-reranker-base: top-20 -> top-4)
-                ├─► Redis semantic cache (cosine threshold + numeric/code guard tokens)
-                └─► Structured LLM output (Pydantic JSON) -> Citation + NLI verifier (DeBERTa-v3)
+PDF ─ PyMuPDF layout ─► LlamaIndex Document ─► StructureAwareNodeParser ─► TextNodes
+                                               (Markdown table parents, row children, semantic prose)
+                                                          │
+                                   ┌──────────────────────┴──────────────────────┐
+                              BM25 (rank_bm25)                         Qdrant (bge-small, cosine)
+                                   └──────────── RRF k=60, top 20 ───────────────┘
+                                                          │
+                                      bge-reranker-base cross-encoder → top 4
+                                                          │
+                        Gemini structured JSON: claims → citations {chunk_id, page, evidence_quote}
+                                                          │
+                     citation validation → numeric/arithmetic checks → NLI (deberta-v3) → answer
+                                                          │
+                                     Redis semantic cache (verified answers only) → FastAPI
 ```
 
-- **Phase 1 ([phase1_naive_rag.py](phase1_naive_rag.py)):** Baseline 500/50-char sliding window chunker and dense vector search in Qdrant.
-- **Phase 2 ([phase2_structured_rag.py](phase2_structured_rag.py)):** Structure-aware PDF ingestion (`find_tables()` bounding-box cell extraction, denormalized table rows, heading-prefixed prose).
-- **Phase 3 ([phase3_hybrid_rag.py](phase3_hybrid_rag.py)):** Document-level running-header labels and hybrid retrieval combining BM25 and dense search via Reciprocal Rank Fusion (RRF).
-- **Phase 4 ([phase4_rerank_cache.py](phase4_rerank_cache.py)):** Cross-encoder reranking (`BAAI/bge-reranker-base`) and Redis semantic cache (with `FakeRedis` fallback and exact-token guards).
-- **Phase 5 ([phase5_grounded_citations.py](phase5_grounded_citations.py)):** Structured `GroundedResponse` JSON generation with `[chunk_id, page_number]` citations and two-layer verification (structural citation check + `cross-encoder/nli-deberta-v3-small` entailment).
-- **Phase 6 ([phase6_benchmark.py](phase6_benchmark.py)):** Side-by-side benchmark runner and RAGAS evaluation (`docs/BENCHMARK.md`).
-- **API ([api.py](api.py)):** FastAPI service (`GET /health`, `POST /query`, `DELETE /cache`).
+Documentation:
+[Architecture](docs/ARCHITECTURE.md) ·
+[Design decisions](docs/DESIGN_DECISIONS.md) ·
+[Evaluation method](docs/EVALUATION.md) ·
+[Benchmark results](docs/BENCHMARK.md) ·
+[Compliance matrix](docs/COMPLIANCE.md) ·
+[Known limitations](docs/KNOWN_LIMITATIONS.md) ·
+[Decision log](docs/DECISIONS.md)
 
-## Benchmark Summary (Eval v2 — 26 questions, 4-company corpus)
+## Phases
 
-See [docs/BENCHMARK.md](docs/BENCHMARK.md) for the full comparison table and [docs/DECISIONS.md](docs/DECISIONS.md) for architectural notes.
+Each phase is runnable on its own and adds one layer on top of the previous one.
 
-| Phase | Pipeline | Page Hit | Fact Recall | Answer Acc | RAGAS Faithfulness | Retrieval P50 |
-|---|---|---:|---:|---:|---:|---:|
-| `p1` | Naive 500-char chunks, dense search | 0.87 | 0.45 | 0.52 | 0.89 | 41 ms |
-| `p2` | + Structure-aware chunks | 0.70 | 0.54 | 0.62 | 0.74 | 41 ms |
-| `p3` | + Company labels, hybrid BM25+dense (RRF) | 0.96 | 0.93 | 0.94 | 0.96 | 44 ms |
-| `p4` | + Cross-encoder reranker | 0.96 | 0.93 | 0.94 | — | 2502 ms |
-| `p5` | + Cited JSON answers, NLI fact-check | 0.96 | 0.93 | — | — | 2899 ms |
+| File | Adds |
+|---|---|
+| `phase1_naive_rag.py` | Baseline: 500/50-char windows → TextNodes → Qdrant dense search. Also shared LLM adapters and evaluation |
+| `phase2_structured_rag.py` | Layout extraction, Markdown table parents + self-contained row children, overlapping semantic prose chunks, full metadata |
+| `phase3_hybrid_rag.py` | Identifier-preserving BM25 + dense via RRF (LlamaIndex retrievers) |
+| `phase4_rerank_cache.py` | Cross-encoder 20 → 4 (LlamaIndex node postprocessor); Redis semantic cache with version/scope keys and guards |
+| `phase5_grounded_citations.py` | Evidence-quote citations, citation/numeric/NLI verification, the end-to-end `GroundedRAGPipeline` |
+| `phase6_benchmark.py` | Phase ladder benchmark, RAGAS (faithfulness, context recall, answer relevancy), cold/warm cache run |
+| `api.py` | FastAPI service over the Phase 5 pipeline |
+| `rag_core.py` | Shared node schema, embedder, tokenizer, Qdrant `DenseIndex` |
 
-## Setup & Usage
+## Install
 
 ```powershell
-# 1. Create virtual environment and install dependencies
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-
-# 2. Configure environment
-copy .env.example .env
-# Set GEMINI_API_KEY or ANTHROPIC_API_KEY in .env
-
-# 3. Verify environment and run tests
+pip install -r requirements.txt          # pinned versions; Python 3.13 tested
+copy .env.example .env                   # then set GEMINI_API_KEY
 python verify_setup.py
-python -m pytest tests/ -v
 ```
 
-### Running the FastAPI Service
+The three models download from Hugging Face on first use:
+
+- `BAAI/bge-small-en-v1.5`
+- `BAAI/bge-reranker-base`
+- `cross-encoder/nli-deberta-v3-small`
+
+## Configuration (`.env`)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` | – | Generator. Without a key the API runs retrieval-only |
+| `GEMINI_MODEL` | `gemini-3.8-flash` if unset | Generator model. Benchmarks pin `gemini-3.5-flash-lite`; keep it fixed across phase comparisons |
+| `QDRANT_LOCATION` / `QDRANT_PATH` / `QDRANT_URL` | `:memory:` | In-memory, embedded on-disk, or a server. Persistent modes reload instead of re-embedding |
+| `CACHE_BACKEND` | `auto` | `redis`, `fakeredis` (local demo), `disabled`, or `auto` (Redis if reachable; FakeRedis in development; disabled when `APP_ENV=production`) |
+| `REDIS_URL` | `redis://localhost:6379/0` | Real Redis |
+| `CACHE_THRESHOLD` / `CACHE_TTL_SECONDS` / `CACHE_MAX_ENTRIES` | 0.94 / 3600 / 1000 | Semantic cache |
+| `CHUNK_*` | 384 / 480 / 64 / 96 / 20 | Target, max, overlap and min tokens; breakpoint percentile |
+| `NLI_ENTAILMENT_THRESHOLD` | 0.50 | Minimum entailment probability |
+| `MAX_CONCURRENT_INFERENCE` | 2 | Requests allowed to run models at once |
+
+## Run
 
 ```powershell
-uvicorn api:app --port 8000
+# Redis (optional; any Redis 6+). For example with Docker:
+docker run -d -p 6379:6379 redis:7
+# Qdrant server (optional; the default is in-process):
+docker run -d -p 6333:6333 qdrant/qdrant      # then QDRANT_URL=http://localhost:6333
+
+uvicorn api:app --port 8000                   # Swagger UI at http://127.0.0.1:8000/docs
 ```
 
-Interactive OpenAPI documentation is available at `http://127.0.0.1:8000/docs`.
-
-### Running CLI Phases & Benchmarks
+Example request:
 
 ```powershell
-python phase3_hybrid_rag.py --retrieval-only
-python phase4_rerank_cache.py --demo-cache
-python phase5_grounded_citations.py --demo-verify
-python phase6_benchmark.py --run --ragas
+curl -X POST http://127.0.0.1:8000/query -H "Content-Type: application/json" `
+     -d '{"question": "What was Corvane Systems'' net income for fiscal year 2023?"}'
 ```
+
+Shape of the response (abridged; the numbers are illustrative, not measurements):
+
+```json
+{
+  "answered": true,
+  "verification_status": "verified",
+  "insufficient_evidence": false,
+  "answer": "Corvane Systems' net income for fiscal 2023 was $41,238 million. [1]",
+  "claims": [{"sentence": "...", "status": "SUPPORTED", "reason": "NLI entailment 0.99",
+              "citations": [{"chunk_id": "corvane_systems_CRVN_10k:p3:table:01:row:12", "page_number": 3,
+                             "evidence_quote": "Years ended Dec 31, 2023: 41,238"}]}],
+  "references": [{"ref": 1, "chunk_id": "...", "page_number": 3, "evidence_quote": "..."}],
+  "sources": [{"chunk_id": "...", "content_type": "table_row", "parent_id": "...:p3:table:01", "score": 0.98}],
+  "cache": {"hit": false, "backend": "redis redis://localhost:6379/0"},
+  "timings_ms": {"query_embedding": 24, "bm25": 1, "dense": 8, "rrf": 0, "rerank": 2400,
+                 "generation": 1500, "citation_validation": 1, "nli": 60, "total": 4000}
+}
+```
+
+Other endpoints:
+
+- `GET /health`: corpus version, documents, cache backend
+- `GET /chunks/{chunk_id}`: a cited chunk with its metadata and parent Markdown table
+- `DELETE /cache`
+
+Status codes:
+
+- `422`: invalid input or an unknown `document_ids` entry
+- `503`: LLM unavailable
+- `502`: the LLM returned invalid structured output
+
+## Tests
+
+```powershell
+python -m pytest -q                         # unit + integration (local models, in-memory Qdrant, FakeRedis)
+python -m pytest -q -m "not integration"    # fast unit tier only
+$env:REDIS_URL="redis://localhost:6379/15"; python -m pytest -q -m external     # real Redis
+$env:RUN_LLM_TESTS="1"; python -m pytest -q -m external                         # real Gemini
+```
+
+## Benchmark
+
+```powershell
+$env:BENCH_EVAL="v3"
+python phase6_benchmark.py --run --repeats 1     # answers for p1..p5 (Gemini)
+python phase6_benchmark.py --ragas               # RAGAS: faithfulness, context recall, answer relevancy
+python phase6_benchmark.py --cache-run           # cold vs warm latency with the semantic cache
+python phase6_benchmark.py                       # rebuild docs/BENCHMARK.md from saved results
+```
+
+Results: [docs/BENCHMARK.md](docs/BENCHMARK.md). Only measured values appear there. Results from the
+pre-LlamaIndex code are archived in `results/legacy_47b7704/`.
+
+## Limitations (short)
+
+- No OCR.
+- Line-ruled tables only.
+- The corpus is synthetic.
+- The reranker is slow on CPU and prefers prose over table rows.
+- NLI reduces, but does not eliminate, unsupported claims.
+- No authentication.
+
+Full list: [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).

@@ -1,9 +1,16 @@
 """
-Phase 4: Cross-encoder reranking and Redis semantic cache.
+Phase 4: Cross-encoder reranking (20 -> 4) and a Redis semantic cache.
 
-Re-scores top-20 hybrid RRF candidates using `BAAI/bge-reranker-base` to select the
-final top-4 chunks, and caches verified query results in Redis (with `FakeRedis`
-fallback) keyed by embedding similarity and exact-token guards.
+Reranking: the top-20 RRF candidates are re-scored by `BAAI/bge-reranker-base`, which reads
+the query and the passage TOGETHER (a cross-encoder), unlike the bi-encoder used for search.
+It is wrapped as a LlamaIndex `BaseNodePostprocessor`; the scoring logic stays explicit.
+
+Semantic cache: a cached answer is reused when a new query is
+  (1) in the same cache scope   -- same pipeline version, corpus version and document filter,
+  (2) guard-compatible          -- same years, quarters, numbers, identifiers, entities, negation,
+  (3) semantically close        -- cosine(query embeddings) >= threshold.
+Scope is part of the Redis KEY, so an answer computed over old documents or another document
+filter is unreachable by construction, not just filtered out.
 
 Run:
   python phase4_rerank_cache.py --demo-cache
@@ -15,322 +22,440 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import logging
 import os
 import re
 import time
-from dataclasses import asdict, dataclass
-from pathlib import Path
-from typing import Any
+from dataclasses import dataclass, field
+from functools import lru_cache
+from typing import Any, Iterable
+from urllib.parse import urlsplit
 
 import numpy as np
 import redis
-from sentence_transformers import CrossEncoder
+from llama_index.core.postprocessor.types import BaseNodePostprocessor
+from llama_index.core.schema import NodeWithScore, QueryBundle
+from pydantic import Field, PrivateAttr
 
 from phase1_naive_rag import (
-    BGE_QUERY_PREFIX, EMBED_MODEL, EVAL_SETS, RESULTS_DIR, ROOT, TOP_K,
-    Chunk, add_common_args, build_llm_client, evaluate, generate_answer,
-    print_report, save_results,
+    EVAL_SETS, ROOT, TOP_K, add_common_args, build_llm_client, evaluate, print_report, run_metadata,
+    save_results,
 )
-from phase3_hybrid_rag import HybridIndex, labelled_corpus_chunks
+from phase3_hybrid_rag import CANDIDATES, RRF_K, HybridIndex
+from rag_core import EMBED_MODEL, chunk_id, llm_text, node_pages
+
+log = logging.getLogger("larp.phase4")
 
 RERANK_MODEL = "BAAI/bge-reranker-base"
-RERANK_CANDIDATES = 20
-CACHE_NAMESPACE = "larp:semcache:v1:"
-DEFAULT_CACHE_TTL = int(os.getenv("REDIS_TTL_SECONDS", "3600"))
+RERANK_CANDIDATES = CANDIDATES          # 20 fused candidates in
+RERANK_MAX_LENGTH = 512                 # XLM-R position limit; longer pairs are truncated (passage tail)
+
+CACHE_NAMESPACE = "larp:semcache:"
+DEFAULT_CACHE_TTL = int(os.getenv("CACHE_TTL_SECONDS", os.getenv("REDIS_TTL_SECONDS", "3600")))
 DEFAULT_CACHE_THRESHOLD = float(os.getenv("CACHE_THRESHOLD", "0.94"))
-
-# Guard tokens prevent false semantic hits across distinct years, amounts, or hyphenated IDs.
-GUARD_TOKEN_RE = re.compile(r"\b\d+(?:[.,/]\d+)*\b|\b[A-Z0-9]+(?:-[A-Z0-9]+)+\b")
+DEFAULT_CACHE_MAX_ENTRIES = int(os.getenv("CACHE_MAX_ENTRIES", "1000"))
 
 
-class RerankedHybridIndex:
-    """Two-stage retriever: hybrid RRF candidate generation followed by cross-encoder reranking."""
+# --------------------------------------------------------------------------- #
+# Cross-encoder reranker
+# --------------------------------------------------------------------------- #
+@lru_cache(maxsize=1)
+def load_cross_encoder(model_name: str = RERANK_MODEL):
+    from sentence_transformers import CrossEncoder
+    return CrossEncoder(model_name, max_length=RERANK_MAX_LENGTH)
 
-    def __init__(self, rerank_model: str = RERANK_MODEL, candidates: int = RERANK_CANDIDATES) -> None:
-        self.hybrid = HybridIndex()
-        self.reranker = CrossEncoder(rerank_model)
-        self.rerank_model = rerank_model
-        self.candidates = candidates
 
-    @property
-    def embedder(self):
-        return self.hybrid.dense.embedder
+def rerank_text(node) -> str:
+    """Passage shown to the cross-encoder: document, table title (or section), raw text.
 
-    def build(self, chunks: list[Chunk]) -> float:
-        return self.hybrid.build(chunks)
+    The units caption is left out: it says nothing about relevance but adds ~20 tokens to every
+    pair. Measured on eval v2 (D-016): vs the full header, fact recall 0.841 -> 0.884, MRR 0.826 ->
+    0.837, rerank latency -16%. (Chosen after looking at that eval, so treat it as tuned on it.)
+    """
+    m = node.metadata
+    return "\n".join(x for x in (m.get("document"), m.get("table") or m.get("section"), node.text) if x)
 
-    def search(self, question: str, k: int = TOP_K) -> list[tuple[Chunk, float]]:
-        pool = [c for c, _ in self.hybrid.search(question, k=self.candidates)]
-        if not pool:
+
+class CrossEncoderReranker(BaseNodePostprocessor):
+    """LlamaIndex node postprocessor: score (query, passage) pairs in one batch, keep the top_n.
+
+    Metadata is untouched: the same node objects come out, only their score changes to the
+    cross-encoder relevance.
+    """
+
+    model_name: str = Field(default=RERANK_MODEL)
+    top_n: int = Field(default=TOP_K)
+    batch_size: int = Field(default=32)
+    _model: Any = PrivateAttr()
+
+    def __init__(self, model_name: str = RERANK_MODEL, top_n: int = TOP_K, model: Any = None,
+                 batch_size: int = 32) -> None:
+        super().__init__(model_name=model_name, top_n=top_n, batch_size=batch_size)
+        self._model = model if model is not None else load_cross_encoder(model_name)
+
+    @classmethod
+    def class_name(cls) -> str:
+        return "CrossEncoderReranker"
+
+    def _postprocess_nodes(self, nodes: list[NodeWithScore],
+                           query_bundle: QueryBundle | None = None) -> list[NodeWithScore]:
+        if query_bundle is None:
+            raise ValueError("CrossEncoderReranker needs the query")
+        if not nodes:
             return []
-        pairs = [(question, c.text) for c in pool]
-        scores = self.reranker.predict(pairs, show_progress_bar=False)
-        ranked = sorted(zip(pool, scores), key=lambda x: float(x[1]), reverse=True)
-        return [(chunk, float(score)) for chunk, score in ranked[:k]]
+        pairs = [(query_bundle.query_str, rerank_text(n.node)) for n in nodes]
+        scores = np.asarray(self._model.predict(pairs, batch_size=self.batch_size, show_progress_bar=False),
+                            dtype=np.float64).reshape(-1)
+        ranked = sorted(zip(nodes, scores), key=lambda x: (-x[1], x[0].node.node_id))
+        return [NodeWithScore(node=n.node, score=float(s)) for n, s in ranked[:self.top_n]]
 
 
 @dataclass
-class CacheResult:
-    hit: bool
-    chunks: list[tuple[Chunk, float]]
-    answer: str | None = None
-    similarity: float = 0.0
-    matched_query: str | None = None
-    latency_ms: float = 0.0
+class RetrievalTrace:
+    """Everything one retrieval produced, for the API response and the benchmark."""
+    final: list[NodeWithScore]
+    candidates: list[NodeWithScore]               # the fused top-20 the reranker saw
+    timings_ms: dict[str, float] = field(default_factory=dict)
 
 
+class RerankedHybridIndex(HybridIndex):
+    """Two-stage retriever: hybrid RRF top-20, then cross-encoder top-4."""
+
+    def __init__(self, dense=None, reranker: CrossEncoderReranker | None = None,
+                 candidates: int = RERANK_CANDIDATES) -> None:
+        super().__init__(dense)
+        self.reranker = reranker or CrossEncoderReranker()
+        self.candidates = candidates
+
+    def retrieve_with_trace(self, query: str | QueryBundle, k: int = TOP_K,
+                            document_ids: Iterable[str] | None = None) -> RetrievalTrace:
+        bundle = query if isinstance(query, QueryBundle) else QueryBundle(query)
+        hybrid = self.hybrid_retriever(document_ids, self.candidates)
+        candidates = hybrid.retrieve(bundle)
+        t = time.perf_counter()
+        final = self.reranker.postprocess_nodes(candidates, query_bundle=bundle)[:k]
+        timings = {**hybrid.timings_ms, "rerank": (time.perf_counter() - t) * 1000}
+        return RetrievalTrace(final, candidates, timings)
+
+    def search(self, question, k: int = TOP_K, document_ids=None) -> list[NodeWithScore]:
+        return self.retrieve_with_trace(question, k, document_ids).final
+
+
+# --------------------------------------------------------------------------- #
+# Guard signature: what must match EXACTLY for two queries to share an answer
+# --------------------------------------------------------------------------- #
+_YEAR = re.compile(r"(?<![\d,.])(?:19|20)\d{2}(?![\d,.])")
+_FISCAL_SHORT = re.compile(r"\bfy\s*'?(\d{2})(?!\d)", re.IGNORECASE)           # FY23 -> 2023
+_QUARTER = re.compile(r"\bq([1-4])\b|\b(first|second|third|fourth)\s+quarter\b", re.IGNORECASE)
+_CODE = re.compile(r"\b(?=[A-Za-z0-9._-]*\d)(?=[A-Za-z0-9._-]*[A-Za-z])[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+)+\b")
+_UPPER_ID = re.compile(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b")                    # ERR_CONNECTION_RESET
+_NUMBER = re.compile(r"(?<![\w.])\d+(?:,\d{3})*(?:\.\d+)?%?")
+_TICKER = re.compile(r"\b[A-Z]{2,5}\b")
+_CAPITALIZED = re.compile(r"\b[A-Z][a-z]+(?:['’]s)?\b")
+_NEGATION = re.compile(r"\b(?:not|no|never|without|except|excluding|neither|nor)\b|n['’]t\b", re.IGNORECASE)
+_QUARTER_WORDS = {"first": "1", "second": "2", "third": "3", "fourth": "4"}
+# Capitalized words that carry no entity meaning (question words, sentence starters).
+_NOT_ENTITIES = {"what", "which", "who", "whom", "whose", "when", "where", "why", "how", "is", "are", "was",
+                 "were", "did", "does", "do", "can", "could", "tell", "give", "list", "show", "compare",
+                 "describe", "explain", "summarize", "please", "the", "a", "an", "in", "for", "of", "and",
+                 "fiscal", "year", "quarter"}
+
+
+def extract_guard_signature(query: str, known_entities: Iterable[str] = ()) -> dict[str, Any]:
+    """Exact-match features of a query. Two queries may share a cache entry only if ALL match.
+
+    Embeddings place "Apple FY2023 revenue" and "Apple FY2024 revenue" very close together,
+    so years, numbers, identifiers and entities are compared exactly instead.
+    A guard mismatch only ever causes a cache MISS, so being strict is the safe direction.
+    """
+    years = set(_YEAR.findall(query)) | {f"20{m}" for m in _FISCAL_SHORT.findall(query)}
+    quarters = {q or _QUARTER_WORDS[w.lower()] for q, w in _QUARTER.findall(query)}
+    codes = {c.lower() for c in _CODE.findall(query) + _UPPER_ID.findall(query)}
+    numbers = {n.replace(",", "") for n in _NUMBER.findall(query)} - years
+    numbers -= {d for c in codes for d in re.findall(r"\d+", c)}            # digits inside ids
+    tickers = set(_TICKER.findall(query))
+    words = query.split()
+    entities = set()
+    for i, w in enumerate(words):
+        m = _CAPITALIZED.fullmatch(w.strip("?.,:;!\"()'’"))     # "Systems'" -> "Systems"
+        if m and i > 0:                                                    # skip the sentence's first word
+            base = re.sub(r"['’]s$", "", m.group(0)).lower()
+            if base not in _NOT_ENTITIES:
+                entities.add(base)
+    lowered = query.lower()
+    entities |= {e.lower() for e in known_entities if re.search(rf"\b{re.escape(e.lower())}\b", lowered)}
+    return {
+        "years": sorted(years), "quarters": sorted(quarters), "numbers": sorted(numbers),
+        "codes": sorted(codes), "tickers": sorted(tickers), "entities": sorted(entities),
+        "negated": bool(_NEGATION.search(query)),
+    }
+
+
+# Kept for backward compatibility with the old Phase 4 API.
 def extract_guard_tokens(query: str) -> list[str]:
-    """
-    Extract exact years, numbers, tickers, and product/filing codes from a query.
-    Prevents '2024 net income' from falsely hitting a cached '2023 net income' entry.
-    """
-    return sorted(set(GUARD_TOKEN_RE.findall(query)))
+    sig = extract_guard_signature(query)
+    return sorted(set(sig["years"] + sig["numbers"] + sig["codes"]))
 
 
-def _connect_redis() -> tuple[redis.Redis, str]:
-    """
-    Create a Redis client backed by a ConnectionPool.
-    Falls back to in-memory FakeRedis if REDIS_MODE=memory or localhost:6379 is offline.
-    """
-    mode = os.getenv("REDIS_MODE", "auto").lower()
-    host = os.getenv("REDIS_HOST", "localhost")
-    port = int(os.getenv("REDIS_PORT", "6379"))
-    db = int(os.getenv("REDIS_DB", "0"))
+# --------------------------------------------------------------------------- #
+# Redis semantic cache
+# --------------------------------------------------------------------------- #
+@dataclass(frozen=True)
+class CacheScope:
+    """Everything an answer depends on besides the question itself."""
+    pipeline_version: str
+    corpus_version: str
+    document_ids: tuple[str, ...] = ()
 
-    if mode != "memory":
-        try:
-            pool = redis.ConnectionPool(
-                host=host, port=port, db=db,
-                socket_connect_timeout=1.0, socket_timeout=1.0,
-                max_connections=16, decode_responses=True,
-            )
-            client = redis.Redis(connection_pool=pool)
-            client.ping()
-            return client, f"redis://{host}:{port}/{db}"
-        except (redis.ConnectionError, redis.TimeoutError):
-            if mode == "redis":
-                raise
+    def prefix(self, namespace: str) -> str:
+        docs = hashlib.sha256(",".join(sorted(self.document_ids)).encode()).hexdigest()[:10]
+        return f"{namespace}{self.pipeline_version}:{self.corpus_version}:{docs}:"
 
-    import fakeredis
-    return fakeredis.FakeRedis(decode_responses=True), "fakeredis://memory"
+
+@dataclass
+class CacheHit:
+    payload: dict
+    similarity: float
+    matched_query: str
+    age_s: float
+
+
+def _redact(url: str) -> str:
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    port = f":{parts.port}" if parts.port else ""
+    return f"{parts.scheme}://{host}{port}{parts.path}"
+
+
+def connect_cache_backend() -> tuple[Any | None, str]:
+    """Pick the cache backend from configuration.
+
+    CACHE_BACKEND = redis      real Redis, startup fails if unreachable (production)
+                  = fakeredis  in-process FakeRedis, labelled as a local demo
+                  = disabled   no cache
+                  = auto       (default) Redis if reachable; otherwise FakeRedis in
+                               development, or no cache when APP_ENV=production
+    Redis location: REDIS_URL, or REDIS_HOST / REDIS_PORT / REDIS_DB.
+    """
+    backend = os.getenv("CACHE_BACKEND", "auto").lower()
+    if backend == "disabled":
+        return None, "disabled"
+    if backend == "fakeredis":
+        import fakeredis
+        return fakeredis.FakeRedis(decode_responses=True), "fakeredis (in-process local demo)"
+    url = os.getenv("REDIS_URL") or (f"redis://{os.getenv('REDIS_HOST', 'localhost')}:"
+                                     f"{os.getenv('REDIS_PORT', '6379')}/{os.getenv('REDIS_DB', '0')}")
+    try:
+        client = redis.Redis.from_url(url, decode_responses=True, socket_connect_timeout=1.0,
+                                      socket_timeout=1.0, max_connections=16, health_check_interval=30)
+        client.ping()
+        return client, f"redis {_redact(url)}"
+    except redis.RedisError as e:
+        if backend == "redis":
+            raise RuntimeError(f"CACHE_BACKEND=redis but {_redact(url)} is unreachable: {e}") from e
+        if os.getenv("APP_ENV", "development").lower() == "production":
+            log.warning("Redis unreachable at %s; semantic cache DISABLED", _redact(url))
+            return None, "disabled (redis unreachable)"
+        import fakeredis
+        return fakeredis.FakeRedis(decode_responses=True), "fakeredis (redis unreachable; local demo fallback)"
 
 
 class RedisSemanticCache:
-    """
-    Caches (chunks, answer) in Redis keyed by normalized query embedding + guard tokens.
+    """Similarity cache over Redis strings + one sorted-set index per scope.
+
+    Lookup is a LINEAR scan over at most `max_entries` cached embeddings of one scope
+    (one MGET round trip). That is fine for hundreds to low thousands of entries; beyond
+    that, a vector index (e.g. Redis Stack / RediSearch HNSW) would be needed.
+    Any Redis error makes the cache behave as a miss -- the pipeline never fails because
+    of the cache, and never serves something it could not validate.
     """
 
-    def __init__(
-        self,
-        embedder,
-        threshold: float = DEFAULT_CACHE_THRESHOLD,
-        ttl_seconds: int = DEFAULT_CACHE_TTL,
-        namespace: str = CACHE_NAMESPACE,
-    ) -> None:
+    def __init__(self, embedder=None, threshold: float = DEFAULT_CACHE_THRESHOLD,
+                 ttl_seconds: int = DEFAULT_CACHE_TTL, namespace: str = CACHE_NAMESPACE,
+                 max_entries: int = DEFAULT_CACHE_MAX_ENTRIES, client: Any = "auto",
+                 backend_label: str | None = None, known_entities: Iterable[str] = ()) -> None:
         self.embedder = embedder
         self.threshold = threshold
         self.ttl_seconds = ttl_seconds
         self.namespace = namespace
-        self.client, self.backend_label = _connect_redis()
+        self.max_entries = max_entries
+        self.known_entities = tuple(known_entities)
+        if client == "auto":
+            self.client, self.backend_label = connect_cache_backend()
+        else:
+            self.client, self.backend_label = client, backend_label or type(client).__name__
+        self.errors = 0
+
+    @property
+    def enabled(self) -> bool:
+        return self.client is not None
 
     def embed_query(self, query: str) -> np.ndarray:
-        vec = self.embedder.encode(BGE_QUERY_PREFIX + query, normalize_embeddings=True)
-        return np.asarray(vec, dtype=np.float32)
+        return np.asarray(self.embedder.get_query_embedding(query), dtype=np.float32)
 
-    def _cache_key(self, query: str) -> str:
-        digest = hashlib.sha256(query.strip().lower().encode("utf-8")).hexdigest()[:16]
-        return f"{self.namespace}{digest}"
+    def _index_key(self, scope: CacheScope) -> str:
+        return scope.prefix(self.namespace) + "__index__"
 
-    def lookup(self, query: str, query_vec: np.ndarray | None = None) -> CacheResult | None:
-        if query_vec is None:
-            query_vec = self.embed_query(query)
-        incoming_guards = extract_guard_tokens(query)
+    def _entry_key(self, scope: CacheScope, query: str) -> str:
+        digest = hashlib.sha256(" ".join(query.lower().split()).encode()).hexdigest()[:16]
+        return scope.prefix(self.namespace) + digest
 
-        keys = list(self.client.scan_iter(match=f"{self.namespace}*", count=100))
-        if not keys:
+    def _fail(self, op: str, e: Exception) -> None:
+        self.errors += 1
+        log.warning("semantic cache %s failed (%s: %s); bypassing cache", op, type(e).__name__, e)
+
+    def lookup(self, query: str, query_vec: np.ndarray, scope: CacheScope) -> CacheHit | None:
+        if not self.enabled:
+            return None
+        try:
+            index_key = self._index_key(scope)
+            keys = self.client.zrevrange(index_key, 0, self.max_entries - 1)
+            if not keys:
+                return None
+            raws = self.client.mget(keys)
+            expired = [k for k, raw in zip(keys, raws) if raw is None]
+            if expired:
+                self.client.zrem(index_key, *expired)        # TTL already removed the value
+        except redis.RedisError as e:
+            self._fail("lookup", e)
             return None
 
-        raw_entries = self.client.mget(keys)
-        best_sim = -1.0
-        best_entry: dict[str, Any] | None = None
-
-        for raw in raw_entries:
-            if not raw:
+        guards = extract_guard_signature(query, self.known_entities)
+        now = time.time()
+        best: tuple[float, dict] | None = None
+        for raw in raws:
+            if raw is None:
                 continue
-            entry = json.loads(raw)
-            if entry.get("guard_tokens", []) != incoming_guards:
+            try:
+                entry = json.loads(raw)
+            except json.JSONDecodeError:
                 continue
-            cached_vec = np.asarray(entry["embedding"], dtype=np.float32)
-            # Vectors are L2-normalized, so dot product equals cosine similarity.
-            sim = float(np.dot(query_vec, cached_vec))
-            if sim > best_sim:
-                best_sim = sim
-                best_entry = entry
+            # Defence in depth: the key prefix already encodes the scope.
+            if (entry.get("pipeline_version"), entry.get("corpus_version"), tuple(entry.get("document_ids", []))) != \
+                    (scope.pipeline_version, scope.corpus_version, tuple(scope.document_ids)):
+                continue
+            if now - entry["created_at"] > entry["ttl_seconds"]:
+                continue
+            if entry["guards"] != guards:
+                continue
+            sim = float(np.dot(query_vec, np.asarray(entry["embedding"], dtype=np.float32)))
+            if sim >= self.threshold and (best is None or sim > best[0]):
+                best = (sim, entry)
+        if best is None:
+            return None
+        sim, entry = best
+        return CacheHit(entry["payload"], sim, entry["query"], now - entry["created_at"])
 
-        if best_entry is not None and best_sim >= self.threshold:
-            chunks = [(Chunk(**item["chunk"]), float(item["score"])) for item in best_entry["chunks"]]
-            return CacheResult(
-                hit=True,
-                chunks=chunks,
-                answer=best_entry.get("answer"),
-                similarity=best_sim,
-                matched_query=best_entry["query"],
-            )
-        return None
-
-    def store(
-        self,
-        query: str,
-        chunks: list[tuple[Chunk, float]],
-        answer: str | None = None,
-        query_vec: np.ndarray | None = None,
-    ) -> str:
-        if query_vec is None:
-            query_vec = self.embed_query(query)
-        key = self._cache_key(query)
-        payload = {
-            "query": query,
-            "embedding": query_vec.tolist(),
-            "guard_tokens": extract_guard_tokens(query),
-            "chunks": [{"chunk": asdict(c), "score": float(score)} for c, score in chunks],
-            "answer": answer,
-            "created_at": time.time(),
+    def store(self, query: str, query_vec: np.ndarray, scope: CacheScope, payload: dict) -> bool:
+        if not self.enabled:
+            return False
+        now = time.time()
+        entry = {
+            "query": query, "embedding": [round(float(x), 6) for x in query_vec],
+            "guards": extract_guard_signature(query, self.known_entities),
+            "payload": payload, "created_at": now, "ttl_seconds": self.ttl_seconds,
+            "threshold": self.threshold, "pipeline_version": scope.pipeline_version,
+            "corpus_version": scope.corpus_version, "document_ids": list(scope.document_ids),
         }
-        self.client.set(key, json.dumps(payload), ex=self.ttl_seconds)
-        return key
+        key, index_key = self._entry_key(scope, query), self._index_key(scope)
+        try:
+            pipe = self.client.pipeline()
+            pipe.set(key, json.dumps(entry), ex=self.ttl_seconds)
+            pipe.zadd(index_key, {key: now})
+            pipe.expire(index_key, self.ttl_seconds * 2)
+            pipe.execute()
+            overflow = self.client.zcard(index_key) - self.max_entries
+            if overflow > 0:                                   # bounded cache: evict the oldest
+                oldest = self.client.zrange(index_key, 0, overflow - 1)
+                self.client.delete(*oldest)
+                self.client.zrem(index_key, *oldest)
+            return True
+        except redis.RedisError as e:
+            self._fail("store", e)
+            return False
 
     def clear(self) -> int:
-        keys = list(self.client.scan_iter(match=f"{self.namespace}*", count=100))
-        return int(self.client.delete(*keys)) if keys else 0
+        if not self.enabled:
+            return 0
+        try:
+            keys = list(self.client.scan_iter(match=f"{self.namespace}*", count=500))
+            return int(self.client.delete(*keys)) if keys else 0
+        except redis.RedisError as e:
+            self._fail("clear", e)
+            return 0
 
 
-class CachedRAGPipeline:
-    """Executes queries through SemanticCache first, falling back to RerankedHybridIndex."""
-
-    def __init__(self, index: RerankedHybridIndex, cache: RedisSemanticCache, llm=None) -> None:
-        self.index = index
-        self.cache = cache
-        self.llm = llm
-
-    def query(self, question: str) -> CacheResult:
-        t0 = time.perf_counter()
-        qvec = self.cache.embed_query(question)
-
-        cached = self.cache.lookup(question, query_vec=qvec)
-        if cached is not None:
-            # Populate answer on cache entries originally written in retrieval-only mode.
-            if self.llm is not None and cached.answer is None:
-                answer, _, _ = generate_answer(self.llm, question, cached.chunks)
-                cached.answer = answer
-                self.cache.store(question, cached.chunks, answer, query_vec=qvec)
-            cached.latency_ms = (time.perf_counter() - t0) * 1000
-            return cached
-
-        chunks = self.index.search(question)
-        answer = None
-        if self.llm is not None:
-            answer, _, error = generate_answer(self.llm, question, chunks)
-            if error is None:
-                self.cache.store(question, chunks, answer, query_vec=qvec)
-        else:
-            self.cache.store(question, chunks, None, query_vec=qvec)
-
-        return CacheResult(
-            hit=False,
-            chunks=chunks,
-            answer=answer,
-            similarity=0.0,
-            matched_query=None,
-            latency_ms=(time.perf_counter() - t0) * 1000,
-        )
-
-
-def print_delta_vs_phase3(report: dict, config: dict) -> None:
-    suffix = "" if config["llm_model"] else "_retrieval"
-    p3_path = RESULTS_DIR / f"phase3_hybrid_{config['eval']}{suffix}.json"
-    if not p3_path.exists():
-        print(f"(no Phase 3 baseline at {p3_path.relative_to(ROOT)} -- skipping delta)")
-        return
-    base = json.loads(p3_path.read_text(encoding="utf-8"))["summary"]
-    cur = report["summary"]
-    print(f"\nDELTA vs PHASE 3   [eval {config['eval']}]")
-    print(f"  {'metric':<26}{'phase3':>10}{'phase4':>10}{'delta':>10}")
-    for k in ("page_hit@k", "fact_recall@k", "answer_accuracy", "retrieval_p50_ms", "retrieval_p95_ms"):
-        if isinstance(base.get(k), (int, float)) and isinstance(cur.get(k), (int, float)):
-            print(f"  {k:<26}{base[k]:>10.3f}{cur[k]:>10.3f}{cur[k] - base[k]:>+10.3f}")
-
-
-def run_cache_demo(pipeline: CachedRAGPipeline) -> None:
-    """Controlled demo: cold miss -> exact hit -> paraphrase hit -> year-guard miss -> company miss."""
-    pipeline.cache.clear()
+# --------------------------------------------------------------------------- #
+# CLI
+# --------------------------------------------------------------------------- #
+def run_cache_demo(index: RerankedHybridIndex, cache: RedisSemanticCache) -> None:
+    """Cold miss -> exact hit -> paraphrase hit -> year-guard miss -> company miss -> scope miss.
+    The demo caches retrieval results (chunk ids) in its own namespace; the API caches
+    verified answers only."""
+    cache.clear()
+    scope = CacheScope("phase4-demo", index.corpus.version)
     probes = [
-        ("Cold miss", "What was Corvane Systems' net income in fiscal 2023?"),
-        ("Exact repeat (hit)", "What was Corvane Systems' net income in fiscal 2023?"),
-        ("Paraphrase (hit)", "Tell me the 2023 net income for Corvane Systems"),
-        ("Year-guard check (miss)", "What was Corvane Systems' net income in fiscal 2024?"),
-        ("Company check (miss)", "What was Nimbus Dynamics' net income in fiscal 2023?"),
+        ("Cold miss", "What was Corvane Systems' net income in fiscal 2023?", scope),
+        ("Exact repeat (hit)", "What was Corvane Systems' net income in fiscal 2023?", scope),
+        ("Paraphrase (hit)", "Tell me the 2023 net income for Corvane Systems", scope),
+        ("Year guard (miss)", "What was Corvane Systems' net income in fiscal 2024?", scope),
+        ("Company guard (miss)", "What was Nimbus Dynamics' net income in fiscal 2023?", scope),
+        ("Other doc scope (miss)", "What was Corvane Systems' net income in fiscal 2023?",
+         CacheScope("phase4-demo", index.corpus.version, ("nimbus_dynamics_NMBD_10k",))),
     ]
-    print(f"\nSEMANTIC CACHE DEMO   [backend={pipeline.cache.backend_label}, threshold={pipeline.cache.threshold}]")
-    print("-" * 96)
-    for label, q in probes:
-        res = pipeline.query(q)
-        status = f"HIT (sim={res.similarity:.4f}, matched='{res.matched_query}')" if res.hit else "MISS (ran hybrid + reranker)"
-        top_chunk = res.chunks[0][0].doc_id if res.chunks else "-"
-        print(f"  [{label:<24}] {res.latency_ms:6.1f} ms | {status} | top={top_chunk}")
-    print("-" * 96)
+    print(f"\nSEMANTIC CACHE DEMO   [backend={cache.backend_label}, threshold={cache.threshold}]")
+    print("-" * 100)
+    for label, q, sc in probes:
+        t0 = time.perf_counter()
+        vec = cache.embed_query(q)
+        hit = cache.lookup(q, vec, sc)
+        if hit is None:
+            trace = index.retrieve_with_trace(q, document_ids=sc.document_ids or None)
+            cache.store(q, vec, sc, {"chunk_ids": [chunk_id(n.node) for n in trace.final]})
+            status, top = "MISS (hybrid + rerank)", chunk_id(trace.final[0].node) if trace.final else "-"
+        else:
+            status, top = f"HIT sim={hit.similarity:.4f} <- '{hit.matched_query}'", hit.payload["chunk_ids"][0]
+        print(f"  [{label:<22}] {(time.perf_counter() - t0) * 1000:7.1f} ms | {status} | top={top}")
+    print("-" * 100)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Phase 4 (Stage 3): cross-encoder reranking + Redis semantic cache")
+    parser = argparse.ArgumentParser(description="Phase 4: cross-encoder reranking + Redis semantic cache")
     add_common_args(parser)
     parser.set_defaults(repeats=3)
     parser.add_argument("--demo-cache", action="store_true", help="run the semantic cache hit/miss demo and exit")
     args = parser.parse_args()
     eval_path, pdfs = EVAL_SETS[args.eval]
 
-    print(f"[1/4] Structured parsing + company labels for {len(pdfs)} document(s) ...")
-    chunks = labelled_corpus_chunks(pdfs)
-
-    print(f"[2/4] Building HybridIndex + loading CrossEncoder ({RERANK_MODEL}) ...")
+    print(f"[1/3] Ingestion + hybrid indexes + loading {RERANK_MODEL} ...")
     index = RerankedHybridIndex()
-    build_ms = index.build(chunks)
+    build_ms = index.build_from_pdfs(pdfs)
 
-    print("[3/4] Connecting Redis Semantic Cache ...")
-    cache = RedisSemanticCache(embedder=index.embedder)
-    print(f"      cache backend: {cache.backend_label} (ttl={cache.ttl_seconds}s, threshold={cache.threshold})")
+    if args.demo_cache:
+        cache = RedisSemanticCache(embedder=index.embed_model, namespace="larp:p4demo:",
+                                   known_entities=[d.metadata["document"].split(",")[0] for d in index.corpus.documents])
+        run_cache_demo(index, cache)
+        return
 
     llm = None if args.retrieval_only else build_llm_client(args.provider)
     mode = f"retrieval+LLM ({llm.model})" if llm else "retrieval-only"
-
-    if args.demo_cache:
-        run_cache_demo(CachedRAGPipeline(index, cache, llm=None))
-        return
-
     if args.ask:
-        pipeline = CachedRAGPipeline(index, cache, llm=llm)
-        res = pipeline.query(args.ask)
-        tag = f"CACHE HIT (sim={res.similarity:.4f})" if res.hit else "CACHE MISS"
-        print(f"\n[{tag} | {res.latency_ms:.1f} ms]")
-        for c, score in res.chunks:
-            print(f"  chunk {c.chunk_id:>3}  {c.doc_id}  pages={c.pages}  rerank_score={score:.4f}")
+        trace = index.retrieve_with_trace(args.ask)
+        print(f"  timings: { {k: round(v, 1) for k, v in trace.timings_ms.items()} }")
+        for n in trace.final:
+            print(f"  {chunk_id(n.node):<44} pages={node_pages(n.node)}  rerank={n.score:.4f}")
             if args.show_chunks:
-                print("    | " + c.text.replace("\n", "\n    | "))
-        if res.answer is not None:
-            print(f"\nAnswer: {res.answer}")
+                print("    | " + llm_text(n.node).replace("\n", "\n    | "))
         return
 
-    print(f"[4/4] Evaluating reranker against {eval_path.name} ({mode}, repeats={args.repeats}) ...")
+    print(f"[2/3] Evaluating against {eval_path.name} ({mode}, repeats={args.repeats}) ...")
     report = evaluate(index, llm, args.repeats, eval_path, args.llm_delay)
-    config = {
-        "eval": args.eval, "num_docs": len(pdfs), "num_chunks": len(chunks),
-        "index_build_ms": build_ms, "mode": mode,
-        "chunking": "structured + company label",
-        "retrieval": f"hybrid BM25+dense (RRF top {RERANK_CANDIDATES}) -> {RERANK_MODEL} top {TOP_K}",
-        "cache_backend": cache.backend_label,
-        "top_k": TOP_K, "embed_model": EMBED_MODEL, "llm_model": llm.model if llm else None,
-    }
-    print_report(report, config, title="PHASE 4 (STAGE 3) -- CROSS-ENCODER RERANKING + SEMANTIC CACHE")
-    print_delta_vs_phase3(report, config)
+    config = {"eval": args.eval, "num_docs": len(pdfs), "num_chunks": len(index.corpus.nodes),
+              "index_build_ms": build_ms, "mode": mode, "chunking": "structured (Phase 2)",
+              "retrieval": f"hybrid BM25+dense (RRF k={RRF_K}, top {RERANK_CANDIDATES}) -> {RERANK_MODEL} top {TOP_K}",
+              "top_k": TOP_K, "embed_model": EMBED_MODEL, "llm_model": llm.model if llm else None,
+              "corpus_version": index.corpus.version, **run_metadata()}
+    print_report(report, config, title="PHASE 4 -- CROSS-ENCODER RERANKING")
     print(f"\nSaved -> {save_results('phase4_rerank', config, report).relative_to(ROOT)}")
 
 

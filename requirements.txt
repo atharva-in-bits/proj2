@@ -1,15 +1,38 @@
-fastapi
-uvicorn[standard]
-pydantic>=2.0
-python-dotenv
-qdrant-client
-pymupdf
-rank-bm25
-sentence-transformers
-ragas
-redis
-fakeredis
-pytest
-httpx
-anthropic
-google-genai
+# Versions pinned to the environment the full test suite and benchmark ran on (2026-11-29, Python 3.13).
+
+# API
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+pydantic==2.14.4
+python-dotenv==1.2.4
+
+# RAG framework (documents, nodes, ingestion pipeline, Qdrant store, retriever interfaces)
+llama-index-core==0.14.26
+llama-index-vector-stores-qdrant==0.11.0
+llama-index-embeddings-huggingface==0.9.0
+
+# Parsing, retrieval, models
+pymupdf==2.1
+qdrant-client==1.20.0
+rank-bm25==0.2.2
+sentence-transformers==6.3.0
+transformers==5.24.0
+torch==2.15.0
+numpy==2.5.5
+
+# Cache
+redis==8.2.0
+fakeredis==2.41.0          # unit tests and the explicitly labelled local-demo backend
+
+# LLM providers
+google-genai==3.6.1
+httpx2==2.16.2             # transport errors raised by google-genai
+anthropic==2.14.0
+
+# Evaluation
+ragas==0.4.4
+openai==1.109.1            # RAGAS judge client (Gemini's OpenAI-compatible endpoint)
+
+# Tests
+pytest==9.2.0
+httpx==0.28.1

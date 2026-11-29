@@ -2,21 +2,31 @@
   "config": {
     "eval": "v2",
     "num_docs": 4,
-    "num_chunks": 224,
-    "index_build_ms": 7353.879400005098,
+    "num_chunks": 210,
+    "index_build_ms": 29253.289700020105,
     "mode": "retrieval-only",
-    "chunking": "structured + company label",
-    "retrieval": "hybrid BM25+dense (RRF)",
+    "chunking": "structured (Phase 2)",
+    "retrieval": "hybrid BM25+dense, 20 each, RRF k=60",
     "top_k": 4,
     "embed_model": "BAAI/bge-small-en-v1.5",
-    "llm_model": null
+    "llm_model": null,
+    "corpus_version": "45b0ffa361d0380c",
+    "date_utc": "2026-11-29T08:35:33+00:00",
+    "git_commit": "47b7704",
+    "git_dirty": true,
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cpu_count": 16
   },
   "summary": {
     "questions": 26,
-    "page_hit@k": 0.9565217391304348,
-    "fact_recall@k": 0.9275362318840579,
-    "retrieval_p50_ms": 43.80499999388121,
-    "retrieval_p95_ms": 76.46735999005614
+    "page_hit@k": 0.9130434782608695,
+    "recall@k": 0.9130434782608695,
+    "mrr@k": 0.8079710144927535,
+    "fact_recall@k": 0.8840579710144927,
+    "retrieval_p50_ms": 19.791149999946356,
+    "retrieval_p95_ms": 23.501530001522042
   },
   "by_category": {
     "narrative": {
@@ -51,7 +61,7 @@
     },
     "paraphrase": {
       "n": 2,
-      "fact_recall": 1.0,
+      "fact_recall": 0.5,
       "answer_accuracy": null
     },
     "comparison": {
@@ -71,12 +81,14 @@
       "category": "narrative",
       "answerable": true,
       "retrieved": [
-        "nimbus_dynamics_NMBD_10k:p[1]",
-        "nimbus_dynamics_NMBD_10k:p[2]",
-        "nimbus_dynamics_NMBD_10k:p[2]",
-        "nimbus_dynamics_NMBD_10k:p[5]"
+        "nimbus_dynamics_NMBD_10k:p1:text:001:p[1]",
+        "nimbus_dynamics_NMBD_10k:p2:text:004:p[2]",
+        "nimbus_dynamics_NMBD_10k:p2:text:006:p[2]",
+        "nimbus_dynamics_NMBD_10k:p5:text:014:p[5]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -85,12 +97,14 @@
       "category": "narrative",
       "answerable": true,
       "retrieved": [
-        "corvane_systems_CRVN_10k:p[1]",
-        "corvane_systems_CRVN_10k:p[2]",
-        "corvane_systems_CRVN_10k:p[2]",
-        "corvane_systems_CRVN_10k:p[5]"
+        "corvane_systems_CRVN_10k:p1:text:002:p[1]",
+        "corvane_systems_CRVN_10k:p1:text:001:p[1]",
+        "corvane_systems_CRVN_10k:p2:text:007:p[2]",
+        "corvane_systems_CRVN_10k:p2:text:005:p[2]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -99,12 +113,14 @@
       "category": "narrative",
       "answerable": true,
       "retrieved": [
-        "halberd_semiconductor_HLBD_10k:p[1]",
-        "halberd_semiconductor_HLBD_10k:p[2]",
-        "halberd_semiconductor_HLBD_10k:p[2]",
-        "nimbus_dynamics_NMBD_10k:p[1]"
+        "halberd_semiconductor_HLBD_10k:p1:text:001:p[1]",
+        "halberd_semiconductor_HLBD_10k:p2:text:006:p[2]",
+        "halberd_semiconductor_HLBD_10k:p2:text:004:p[2]",
+        "halberd_semiconductor_HLBD_10k:p5:text:014:p[5]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -113,12 +129,14 @@
       "category": "narrative",
       "answerable": true,
       "retrieved": [
-        "orinoco_logistics_ORLT_10k:p[1]",
-        "orinoco_logistics_ORLT_10k:p[2]",
-        "orinoco_logistics_ORLT_10k:p[2]",
-        "orinoco_logistics_ORLT_10k:p[5]"
+        "orinoco_logistics_ORLT_10k:p1:text:001:p[1]",
+        "orinoco_logistics_ORLT_10k:p1:text:002:p[1]",
+        "orinoco_logistics_ORLT_10k:p2:text:007:p[2]",
+        "orinoco_logistics_ORLT_10k:p2:text:005:p[2]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -127,12 +145,14 @@
       "category": "table_exact",
       "answerable": true,
       "retrieved": [
-        "nimbus_dynamics_NMBD_10k:p[2]",
-        "nimbus_dynamics_NMBD_10k:p[1]",
-        "nimbus_dynamics_NMBD_10k:p[1]",
-        "nimbus_dynamics_NMBD_10k:p[3]"
+        "nimbus_dynamics_NMBD_10k:p2:text:004:p[2]",
+        "nimbus_dynamics_NMBD_10k:p1:text:001:p[1]",
+        "nimbus_dynamics_NMBD_10k:p3:table:01:row:02:p[3]",
+        "nimbus_dynamics_NMBD_10k:p1:text:003:p[1]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.3333333333333333,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -141,12 +161,14 @@
       "category": "table_exact",
       "answerable": true,
       "retrieved": [
-        "corvane_systems_CRVN_10k:p[3]",
-        "corvane_systems_CRVN_10k:p[2]",
-        "corvane_systems_CRVN_10k:p[2]",
-        "corvane_systems_CRVN_10k:p[3]"
+        "corvane_systems_CRVN_10k:p2:text:005:p[2]",
+        "corvane_systems_CRVN_10k:p2:text:008:p[2]",
+        "corvane_systems_CRVN_10k:p1:text:001:p[1]",
+        "corvane_systems_CRVN_10k:p3:table:01:row:10:p[3]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.25,
       "fact_recall": 0.0,
       "facts_missing": [
         "41,238"
@@ -157,12 +179,14 @@
       "category": "table_exact",
       "answerable": true,
       "retrieved": [
-        "halberd_semiconductor_HLBD_10k:p[3]",
-        "halberd_semiconductor_HLBD_10k:p[3]",
-        "halberd_semiconductor_HLBD_10k:p[2]",
-        "halberd_semiconductor_HLBD_10k:p[2]"
+        "halberd_semiconductor_HLBD_10k:p3:table:01:row:13:p[3]",
+        "halberd_semiconductor_HLBD_10k:p2:text:004:p[2]",
+        "halberd_semiconductor_HLBD_10k:p3:table:01:row:14:p[3]",
+        "halberd_semiconductor_HLBD_10k:p2:text:007:p[2]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -171,12 +195,14 @@
       "category": "table_exact",
       "answerable": true,
       "retrieved": [
-        "orinoco_logistics_ORLT_10k:p[3]",
-        "orinoco_logistics_ORLT_10k:p[2]",
-        "orinoco_logistics_ORLT_10k:p[1]",
-        "orinoco_logistics_ORLT_10k:p[2]"
+        "orinoco_logistics_ORLT_10k:p2:text:007:p[2]",
+        "orinoco_logistics_ORLT_10k:p3:table:01:row:05:p[3]",
+        "orinoco_logistics_ORLT_10k:p5:text:013:p[5]",
+        "orinoco_logistics_ORLT_10k:p2:text:006:p[2]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.5,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -185,12 +211,14 @@
       "category": "table_multicolumn",
       "answerable": true,
       "retrieved": [
-        "nimbus_dynamics_NMBD_10k:p[4]",
-        "nimbus_dynamics_NMBD_10k:p[4]",
-        "nimbus_dynamics_NMBD_10k:p[4]",
-        "nimbus_dynamics_NMBD_10k:p[4]"
+        "nimbus_dynamics_NMBD_10k:p4:text:010:p[4]",
+        "nimbus_dynamics_NMBD_10k:p4:table:02:row:17:p[4]",
+        "nimbus_dynamics_NMBD_10k:p4:table:02:row:09:p[4]",
+        "nimbus_dynamics_NMBD_10k:p4:table:02:row:08:p[4]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -199,12 +227,14 @@
       "category": "table_multicolumn",
       "answerable": true,
       "retrieved": [
-        "corvane_systems_CRVN_10k:p[4]",
-        "corvane_systems_CRVN_10k:p[4]",
-        "corvane_systems_CRVN_10k:p[3]",
-        "corvane_systems_CRVN_10k:p[3]"
+        "corvane_systems_CRVN_10k:p4:table:02:row:02:p[4]",
+        "corvane_systems_CRVN_10k:p4:table:02:row:11:p[4]",
+        "corvane_systems_CRVN_10k:p3:table:01:row:02:p[3]",
+        "corvane_systems_CRVN_10k:p3:table:01:row:00:p[3]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -213,12 +243,14 @@
       "category": "table_multicolumn",
       "answerable": true,
       "retrieved": [
-        "halberd_semiconductor_HLBD_10k:p[4]",
-        "halberd_semiconductor_HLBD_10k:p[4]",
-        "halberd_semiconductor_HLBD_10k:p[4]",
-        "halberd_semiconductor_HLBD_10k:p[4]"
+        "halberd_semiconductor_HLBD_10k:p4:table:02:row:03:p[4]",
+        "halberd_semiconductor_HLBD_10k:p4:table:02:row:02:p[4]",
+        "halberd_semiconductor_HLBD_10k:p4:table:02:row:01:p[4]",
+        "halberd_semiconductor_HLBD_10k:p4:table:02:row:10:p[4]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -227,12 +259,14 @@
       "category": "table_section",
       "answerable": true,
       "retrieved": [
-        "orinoco_logistics_ORLT_10k:p[4]",
-        "orinoco_logistics_ORLT_10k:p[4]",
-        "orinoco_logistics_ORLT_10k:p[2]",
-        "orinoco_logistics_ORLT_10k:p[4]"
+        "orinoco_logistics_ORLT_10k:p4:table:02:row:06:p[4]",
+        "orinoco_logistics_ORLT_10k:p4:table:02:row:01:p[4]",
+        "orinoco_logistics_ORLT_10k:p2:text:009:p[2]",
+        "orinoco_logistics_ORLT_10k:p4:table:02:row:09:p[4]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -241,12 +275,14 @@
       "category": "table_section",
       "answerable": true,
       "retrieved": [
-        "corvane_systems_CRVN_10k:p[4]",
-        "corvane_systems_CRVN_10k:p[4]",
-        "corvane_systems_CRVN_10k:p[4]",
-        "corvane_systems_CRVN_10k:p[5]"
+        "corvane_systems_CRVN_10k:p4:text:011:p[4]",
+        "corvane_systems_CRVN_10k:p5:text:012:p[5]",
+        "corvane_systems_CRVN_10k:p4:table:02:row:14:p[4]",
+        "corvane_systems_CRVN_10k:p4:table:02:row:17:p[4]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -255,12 +291,14 @@
       "category": "footnote",
       "answerable": true,
       "retrieved": [
-        "halberd_semiconductor_HLBD_10k:p[1]",
-        "halberd_semiconductor_HLBD_10k:p[4]",
-        "halberd_semiconductor_HLBD_10k:p[5]",
-        "halberd_semiconductor_HLBD_10k:p[4]"
+        "halberd_semiconductor_HLBD_10k:p1:text:000:p[1]",
+        "halberd_semiconductor_HLBD_10k:p5:text:014:p[5]",
+        "halberd_semiconductor_HLBD_10k:p5:text:011:p[5]",
+        "halberd_semiconductor_HLBD_10k:p4:text:010:p[4]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.5,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -269,12 +307,14 @@
       "category": "footnote",
       "answerable": true,
       "retrieved": [
-        "orinoco_logistics_ORLT_10k:p[5]",
-        "orinoco_logistics_ORLT_10k:p[4]",
-        "orinoco_logistics_ORLT_10k:p[5]",
-        "orinoco_logistics_ORLT_10k:p[4]"
+        "orinoco_logistics_ORLT_10k:p5:text:012:p[5]",
+        "orinoco_logistics_ORLT_10k:p4:text:011:p[4]",
+        "orinoco_logistics_ORLT_10k:p5:text:014:p[5]",
+        "orinoco_logistics_ORLT_10k:p2:text:008:p[2]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -283,12 +323,14 @@
       "category": "footnote",
       "answerable": true,
       "retrieved": [
-        "corvane_systems_CRVN_10k:p[4]",
-        "corvane_systems_CRVN_10k:p[1]",
-        "halberd_semiconductor_HLBD_10k:p[4]",
-        "corvane_systems_CRVN_10k:p[5]"
+        "corvane_systems_CRVN_10k:p4:text:011:p[4]",
+        "corvane_systems_CRVN_10k:p5:text:014:p[5]",
+        "corvane_systems_CRVN_10k:p1:text:004:p[1]",
+        "corvane_systems_CRVN_10k:p1:text:001:p[1]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -297,12 +339,14 @@
       "category": "footnote",
       "answerable": true,
       "retrieved": [
-        "nimbus_dynamics_NMBD_10k:p[5]",
-        "nimbus_dynamics_NMBD_10k:p[2]",
-        "nimbus_dynamics_NMBD_10k:p[5]",
-        "nimbus_dynamics_NMBD_10k:p[1]"
+        "nimbus_dynamics_NMBD_10k:p5:text:012:p[5]",
+        "nimbus_dynamics_NMBD_10k:p1:text:001:p[1]",
+        "nimbus_dynamics_NMBD_10k:p2:text:004:p[2]",
+        "nimbus_dynamics_NMBD_10k:p4:text:010:p[4]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -311,12 +355,14 @@
       "category": "reverse_lookup",
       "answerable": true,
       "retrieved": [
-        "halberd_semiconductor_HLBD_10k:p[5]",
-        "orinoco_logistics_ORLT_10k:p[5]",
-        "nimbus_dynamics_NMBD_10k:p[5]",
-        "halberd_semiconductor_HLBD_10k:p[4]"
+        "halberd_semiconductor_HLBD_10k:p5:text:011:p[5]",
+        "orinoco_logistics_ORLT_10k:p5:text:012:p[5]",
+        "nimbus_dynamics_NMBD_10k:p5:text:011:p[5]",
+        "halberd_semiconductor_HLBD_10k:p4:text:010:p[4]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -325,12 +371,14 @@
       "category": "reverse_lookup",
       "answerable": true,
       "retrieved": [
-        "orinoco_logistics_ORLT_10k:p[5]",
-        "halberd_semiconductor_HLBD_10k:p[5]",
-        "nimbus_dynamics_NMBD_10k:p[5]",
-        "corvane_systems_CRVN_10k:p[5]"
+        "orinoco_logistics_ORLT_10k:p5:text:014:p[5]",
+        "halberd_semiconductor_HLBD_10k:p5:text:013:p[5]",
+        "nimbus_dynamics_NMBD_10k:p5:text:013:p[5]",
+        "corvane_systems_CRVN_10k:p5:text:014:p[5]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -339,26 +387,32 @@
       "category": "paraphrase",
       "answerable": true,
       "retrieved": [
-        "orinoco_logistics_ORLT_10k:p[2]",
-        "orinoco_logistics_ORLT_10k:p[3]",
-        "orinoco_logistics_ORLT_10k:p[3]",
-        "orinoco_logistics_ORLT_10k:p[2]"
+        "orinoco_logistics_ORLT_10k:p2:text:008:p[2]",
+        "orinoco_logistics_ORLT_10k:p2:text:005:p[2]",
+        "orinoco_logistics_ORLT_10k:p1:text:001:p[1]",
+        "orinoco_logistics_ORLT_10k:p1:text:000:p[1]"
       ],
-      "page_hit": true,
-      "fact_recall": 1.0,
-      "facts_missing": []
+      "page_hit": false,
+      "recall_at_k": 0.0,
+      "mrr": 0.0,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "3,945"
+      ]
     },
     {
       "id": "paraphrase_crvn_supplier",
       "category": "paraphrase",
       "answerable": true,
       "retrieved": [
-        "corvane_systems_CRVN_10k:p[1]",
-        "corvane_systems_CRVN_10k:p[5]",
-        "corvane_systems_CRVN_10k:p[1]",
-        "corvane_systems_CRVN_10k:p[5]"
+        "corvane_systems_CRVN_10k:p1:text:003:p[1]",
+        "corvane_systems_CRVN_10k:p1:text:001:p[1]",
+        "corvane_systems_CRVN_10k:p5:text:014:p[5]",
+        "corvane_systems_CRVN_10k:p1:text:002:p[1]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -367,12 +421,14 @@
       "category": "comparison",
       "answerable": true,
       "retrieved": [
-        "corvane_systems_CRVN_10k:p[5]",
-        "corvane_systems_CRVN_10k:p[2]",
-        "halberd_semiconductor_HLBD_10k:p[2]",
-        "corvane_systems_CRVN_10k:p[1]"
+        "corvane_systems_CRVN_10k:p2:text:006:p[2]",
+        "corvane_systems_CRVN_10k:p5:text:013:p[5]",
+        "halberd_semiconductor_HLBD_10k:p2:text:005:p[2]",
+        "halberd_semiconductor_HLBD_10k:p5:text:012:p[5]"
       ],
       "page_hit": false,
+      "recall_at_k": 0.0,
+      "mrr": 0.0,
       "fact_recall": 0.3333333333333333,
       "facts_missing": [
         "161,075",
@@ -384,12 +440,14 @@
       "category": "comparison",
       "answerable": true,
       "retrieved": [
-        "nimbus_dynamics_NMBD_10k:p[2]",
-        "orinoco_logistics_ORLT_10k:p[2]",
-        "nimbus_dynamics_NMBD_10k:p[2]",
-        "orinoco_logistics_ORLT_10k:p[2]"
+        "nimbus_dynamics_NMBD_10k:p2:text:007:p[2]",
+        "orinoco_logistics_ORLT_10k:p2:text:008:p[2]",
+        "nimbus_dynamics_NMBD_10k:p2:text:004:p[2]",
+        "orinoco_logistics_ORLT_10k:p2:text:005:p[2]"
       ],
       "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
       "fact_recall": 1.0,
       "facts_missing": []
     },
@@ -398,10 +456,10 @@
       "category": "unanswerable",
       "answerable": false,
       "retrieved": [
-        "nimbus_dynamics_NMBD_10k:p[2]",
-        "nimbus_dynamics_NMBD_10k:p[1]",
-        "nimbus_dynamics_NMBD_10k:p[3]",
-        "nimbus_dynamics_NMBD_10k:p[1]"
+        "nimbus_dynamics_NMBD_10k:p2:text:004:p[2]",
+        "nimbus_dynamics_NMBD_10k:p1:text:001:p[1]",
+        "nimbus_dynamics_NMBD_10k:p1:text:003:p[1]",
+        "nimbus_dynamics_NMBD_10k:p2:text:007:p[2]"
       ]
     },
     {
@@ -409,10 +467,10 @@
       "category": "unanswerable",
       "answerable": false,
       "retrieved": [
-        "corvane_systems_CRVN_10k:p[5]",
-        "corvane_systems_CRVN_10k:p[1]",
-        "corvane_systems_CRVN_10k:p[4]",
-        "corvane_systems_CRVN_10k:p[5]"
+        "corvane_systems_CRVN_10k:p5:text:013:p[5]",
+        "corvane_systems_CRVN_10k:p1:text:001:p[1]",
+        "corvane_systems_CRVN_10k:p1:text:002:p[1]",
+        "corvane_systems_CRVN_10k:p4:text:011:p[4]"
       ]
     },
     {
@@ -420,10 +478,10 @@
       "category": "unanswerable",
       "answerable": false,
       "retrieved": [
-        "halberd_semiconductor_HLBD_10k:p[4]",
-        "halberd_semiconductor_HLBD_10k:p[5]",
-        "halberd_semiconductor_HLBD_10k:p[2]",
-        "halberd_semiconductor_HLBD_10k:p[2]"
+        "halberd_semiconductor_HLBD_10k:p5:text:011:p[5]",
+        "halberd_semiconductor_HLBD_10k:p2:text:008:p[2]",
+        "halberd_semiconductor_HLBD_10k:p2:text:007:p[2]",
+        "halberd_semiconductor_HLBD_10k:p4:table:02:row:13:p[4]"
       ]
     }
   ]
