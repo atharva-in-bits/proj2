@@ -46,7 +46,7 @@ from phase1_naive_rag import (
 )
 from phase2_structured_rag import INGESTION_VERSION, UNITS_RE, Corpus, corpus_version
 from phase4_rerank_cache import (
-    RERANK_CANDIDATES, RERANK_MODEL, CacheScope, RedisSemanticCache, RerankedHybridIndex,
+    RERANK_CANDIDATES, RERANK_MODEL, CacheScope, RedisSemanticCache, RerankedHybridIndex, metric_concepts,
 )
 from rag_core import EMBED_MODEL, chunk_id, llm_text, node_pages
 
@@ -56,7 +56,7 @@ NLI_MODEL = "cross-encoder/nli-deberta-v3-small"
 ENTAILMENT_THRESHOLD = float(os.getenv("NLI_ENTAILMENT_THRESHOLD", "0.50"))
 CONTRADICTION_THRESHOLD = float(os.getenv("NLI_CONTRADICTION_THRESHOLD", "0.50"))
 MIN_QUOTE_CHARS = 8
-PIPELINE_VERSION = f"grounded-v2/{INGESTION_VERSION}"   # part of every cache key
+PIPELINE_VERSION = f"grounded-v3/{INGESTION_VERSION}"   # part of every cache key
 
 
 # --------------------------------------------------------------------------- #
@@ -236,11 +236,15 @@ def evidence_window(check: CitationCheck) -> str:
     node, m = check.node, check.node.metadata
     text = node.text
     if m.get("content_type") == "table_row":
-        quote = text[check.start:check.end]
+        # Widen the quote to whole cells: a quote of "22,759" from the cell "2022: $(22,759)" must
+        # keep the accounting parentheses, or a negative value would be checked as positive.
+        s = text.rfind(" | ", 0, check.start)
+        e = text.find(" | ", check.end)
+        quote = text[(s + 3 if s >= 0 else 0):(e if e >= 0 else len(text))].strip()
         label = m.get("row_label", "")
         body = quote if quote.startswith(label) else f"{label} | {quote}"
         units = UNITS_RE.search(m.get("units") or "")
-        ctx = f"{m.get('document', '')}. {m.get('table', '')}" + (f" (amounts {units.group(0)})" if units else "")
+        ctx = f"{m.get('document', '')}. {m.get('table', '')}" + (f" (amounts {m['units']})" if units else "")   # keeps the currency
     else:
         prev = text.rfind(". ", 0, check.start)
         s = prev + 2 if prev >= 0 else 0
@@ -253,9 +257,27 @@ def evidence_window(check: CitationCheck) -> str:
 # --------------------------------------------------------------------------- #
 # 3. Numeric checks (deterministic)
 # --------------------------------------------------------------------------- #
-_NUM = re.compile(r"(?<![\w.])(\()?(-)?\$?(\d+(?:,\d{3})*(?:\.\d+)?)(\))?(%)?")
+# Signs: "-256", "−256" (U+2212), "–40" (en dash, datasheets) and accounting "(256)" are negative.
+_NUM = re.compile(r"(?<![\w.])(\()?([-−–])?[$€£]?(\d+(?:,\d{3})*(?:\.\d+)?)(\))?(%)?")
 _SCALE = re.compile(r"\b(thousand|million|billion)s?\b", re.IGNORECASE)
-_YEARS = re.compile(r"(?<![\d,.])(?:19|20)\d{2}(?![\d,.])")
+_YEARS = re.compile(r"(?<![\d,.])(?:19|20)\d{2}(?!\d|,\d|\.\d)")   # "in 2023." is a year; "2,023" / "20.23" are not
+# A claim can state a negative amount in words instead of a sign: "a net loss of 21,998".
+_NEGATIVE_WORDS = re.compile(r"\b(?:loss|losses|lost|negative|deficit|outflows?|used in|benefit|decrease[sd]?|"
+                             r"declined?|declines|fell|dropped|drop|minus|shortfall|deficiency)\b", re.IGNORECASE)
+_CURRENCIES = {"usd": re.compile(r"\$|\bUSD\b|\bU\.S\. dollars?\b|\bdollars?\b", re.IGNORECASE),
+               "eur": re.compile(r"€|\bEUR\b|\beuros?\b", re.IGNORECASE),
+               "gbp": re.compile(r"£|\bGBP\b|\bpounds? sterling\b", re.IGNORECASE),
+               "jpy": re.compile(r"¥|\bJPY\b|\byen\b", re.IGNORECASE),
+               "inr": re.compile(r"₹|\bINR\b|\brupees?\b", re.IGNORECASE)}
+# Derived metrics and the operands they are computed from (so "operating margin" may cite the
+# operating-income and revenue rows, but "net margin" may not use the operating-income row).
+DERIVED_FROM: dict[str, set[str]] = {
+    "operating_margin": {"operating_income", "revenue"}, "net_margin": {"net_income", "revenue"},
+    "gross_margin": {"gross_profit", "revenue"}, "margin_generic": {"revenue"},
+    "tax_rate": {"income_tax", "pretax_income"}, "eps": {"net_income"}, "eps_diluted": {"net_income"},
+    "free_cash_flow": {"operating_cash_flow", "capex"}, "gross_profit": {"revenue", "cost_of_revenue"},
+    "working_capital": {"assets", "liabilities"},
+}
 
 
 def _canon(number: str) -> str:
@@ -267,32 +289,167 @@ def _canon(number: str) -> str:
 
 
 def numbers_in(text: str) -> list[tuple[str, bool]]:
-    """[(canonical value, is_negative)] -- '(256)' and '-256' are negative; '$41,238' -> '41238'."""
+    """[(canonical value, is_negative)] -- '(256)', '-256' and '−256' are negative; '$41,238' -> '41238'."""
     return [(_canon(m.group(3)), bool(m.group(2)) or (bool(m.group(1)) and bool(m.group(4))))
             for m in _NUM.finditer(text)]
 
 
-def check_numbers(claim: str, premise: str, checks: list[CitationCheck]) -> str | None:
-    """Return a reason string if the claim's numbers are not backed by the evidence, else None."""
+def _claims_negative_in_words(claim: str, start: int) -> bool:
+    """Is there a loss/decline word shortly before the number (or right after it)?"""
+    return bool(_NEGATIVE_WORDS.search(claim[max(0, start - 60):start + 25]))
+
+
+def check_sign_and_currency(claim: str, premise: str) -> str | None:
+    """Sign: a value that is negative in the evidence ("(21,998)") must be stated as negative in
+    the claim, by sign or in words ("a loss of 21,998"); a value stated as negative must be negative
+    in the evidence. Currency: a currency named in the claim must be the evidence's currency."""
     evidence = numbers_in(premise)
-    evidence_values = {v for v, _ in evidence}
-    for value, negative in numbers_in(claim):
-        if value not in evidence_values:
-            return f"number {value} does not appear in the cited evidence"
-        if negative and not any(v == value and neg for v, neg in evidence):
+    for m in _NUM.finditer(claim):
+        value = _canon(m.group(3))
+        claim_negative = bool(m.group(2)) or (bool(m.group(1)) and bool(m.group(4)))
+        signs = {neg for v, neg in evidence if v == value}
+        if not signs:
+            continue                                  # presence is checked elsewhere
+        if claim_negative and True not in signs:
             return f"claim states {value} as negative but the evidence does not"
+        if not claim_negative and signs == {True} and not _claims_negative_in_words(claim, m.start()):
+            return f"evidence shows {value} as negative (e.g. '({m.group(3)})'); the claim states it as positive"
+    claim_cur = {c for c, rx in _CURRENCIES.items() if rx.search(claim)}
+    evidence_cur = {c for c, rx in _CURRENCIES.items() if rx.search(premise)}
+    if claim_cur and evidence_cur and not claim_cur & evidence_cur:
+        return f"claim currency {sorted(claim_cur)} differs from the evidence currency {sorted(evidence_cur)}"
+    return None
+
+
+# A generic word in the claim ("earnings", "profit") is consistent with any specific member of its
+# family: the claim is vaguer, not wrong. A DIFFERENT specific metric is never consistent.
+GENERIC_FAMILY: dict[str, set[str]] = {
+    "earnings_generic": {"net_income", "operating_income", "pretax_income", "eps", "eps_diluted", "retained_earnings"},
+    "income_generic": {"net_income", "operating_income", "pretax_income"},
+    "profit_generic": {"net_income", "operating_income", "gross_profit", "pretax_income"},
+    "loss_generic": {"net_income", "operating_income", "pretax_income"},
+    "expenses_generic": {"operating_expenses", "cost_of_revenue", "interest_expense", "rnd", "income_tax"},
+    "margin_generic": {"gross_margin", "operating_margin", "net_margin"},
+}
+
+
+def _claim_concepts(claim: str) -> set[str]:
+    """Metrics the claim talks about, plus the operands of any derived metric it names."""
+    named = metric_concepts(claim)
+    concepts = set(named)
+    for c in named:
+        concepts |= GENERIC_FAMILY.get(c, set())
+        concepts |= DERIVED_FROM.get(c, set())     # only for metrics the claim NAMES: "profit" must
+    return concepts                                 # not pull in revenue via gross profit
+
+
+_STOP = {"and", "the", "of", "for", "from", "with", "total", "other", "net", "to", "in", "on", "by", "per"}
+
+
+def _own_label(label: str) -> str:
+    """'Costs and expenses: > Insurance and Other: > Interest expense (benefit)' -> 'Interest expense'.
+    The group path and parentheticals ("(loss)", "(benefit)") say nothing about WHICH metric it is."""
+    own = label.split(" > ")[-1]
+    return re.sub(r"\s*\([^)]*\)", "", own).strip(" *:") or own
+
+
+def _label_matches_claim(label: str, claim: str) -> bool:
+    """Does the claim talk about this row? Known financial concepts must overlap; for labels with
+    no known concept ("Insurance-underwriting", "Reference voltage") at least half of the label's
+    content words must appear in the claim."""
+    label = _own_label(label) if " > " in label or "(" in label else label
+    label_concepts = metric_concepts(label)
+    if label_concepts:
+        return bool(label_concepts & _claim_concepts(claim))
+    words = {w.rstrip("s") for w in re.findall(r"[a-z]{3,}", label.lower()) if w not in _STOP}
+    claim_words = {w.rstrip("s") for w in re.findall(r"[a-z]{3,}", claim.lower())}
+    return not words or len(words & claim_words) * 2 >= len(words)
+
+
+@dataclass
+class OperandSource:
+    label: str          # row label (tables) or the containing sentence (prose)
+    column: str         # column header ("Years ended Dec 31, 2023") or "" for prose
+    document: str
+
+
+def operand_sources(value: str, checks: list[CitationCheck]) -> list[OperandSource]:
+    """Where a number occurs in the CITED chunks: which row/column (tables) or sentence (prose)."""
+    out = []
+    for chk in checks:
+        m = chk.node.metadata
+        doc = m.get("document", "")
+        cells = m.get("row_cells")
+        if cells:
+            for col, cell in cells:
+                if value in {v for v, _ in numbers_in(cell)}:
+                    out.append(OperandSource(m.get("row_label", ""), col, doc))
+        else:
+            for sent in re.split(r"(?<=[.!?])\s+", chk.node.text):
+                if value in {v for v, _ in numbers_in(sent)}:
+                    out.append(OperandSource(sent, "", doc))
+    return out
+
+
+def check_value_semantics(claim: str, values: list[str], checks: list[CitationCheck],
+                          derived: bool) -> tuple[str, str] | None:
+    """Does each number mean what the claim says it means?
+
+    For every value, at least one of its cited occurrences must (a) be in a row/sentence about a
+    metric the claim names, (b) be in a column whose year the claim names (for a change claim the
+    year before a named year also counts: "grew 9.4% in 2024" uses the 2023 column), and (c) when
+    several documents are cited, belong to a document the claim names.
+    Returns (status, reason): NUMERIC_MISMATCH when the value demonstrably means something else,
+    UNSUPPORTED when its meaning cannot be established from the cited chunks.
+    """
+    claim_years = {int(y) for y in _YEARS.findall(claim)}
+    allowed_years = claim_years | ({y - 1 for y in claim_years} if derived else set())
+    docs = {chk.node.metadata.get("document", "") for chk in checks}
+    claim_l = claim.lower()
+    for value in values:
+        sources = operand_sources(value, checks)
+        if not sources:
+            return "UNSUPPORTED", f"cannot establish what {value} measures: not found in a cited row or sentence"
+        problems = []
+        for s in sources:
+            col_years = {int(y) for y in _YEARS.findall(s.column)}
+            if not s.column and not metric_concepts(s.label) and derived:
+                problems.append(("UNSUPPORTED", f"sentence containing {value} names no financial metric"))
+            elif not _label_matches_claim(s.label, claim):
+                problems.append(("NUMERIC_MISMATCH", f"{value} is '{s.label[:80]}', which the claim does not name"))
+            elif claim_years and col_years and not col_years & allowed_years:
+                problems.append(("NUMERIC_MISMATCH", f"value {value} belongs to column '{s.column}', not to {sorted(claim_years)}"))
+            elif len(docs) > 1 and s.document and s.document.split()[0].lower().strip(",") not in claim_l:
+                problems.append(("NUMERIC_MISMATCH", f"{value} comes from '{s.document}', which the claim does not name"))
+            else:
+                problems = []
+                break                                    # one consistent reading is enough
+        if problems:
+            return problems[0]
+    return None
+
+
+def check_numbers(claim: str, premise: str, checks: list[CitationCheck]) -> tuple[str, str] | None:
+    """Direct (non-derived) claim: every number and scale word must be in the evidence, with the
+    right sign, currency, row and column. Returns (status, reason) or None if consistent."""
+    evidence_values = {v for v, _ in numbers_in(premise)}
+    claim_values = [v for v, _ in numbers_in(claim)]
+    for value in claim_values:
+        if value not in evidence_values:
+            return "NUMERIC_MISMATCH", f"number {value} does not appear in the cited evidence"
+    problem = check_sign_and_currency(claim, premise)
+    if problem:
+        return "NUMERIC_MISMATCH", problem
     for scale in {s.lower() for s in _SCALE.findall(claim)}:
         if not re.search(rf"\b{scale}s?\b", premise, re.IGNORECASE):
-            return f"claim says '{scale}' but the evidence units do not"
-    claim_years = set(_YEARS.findall(claim))
-    for chk in checks:                       # year-column alignment for table rows
-        for col, cell in chk.node.metadata.get("row_cells") or []:
-            col_years = set(_YEARS.findall(col))
-            cell_vals = {v for v, _ in numbers_in(cell)}
-            for value, _ in numbers_in(claim):
-                if value in cell_vals and value not in claim_years and claim_years and col_years \
-                        and not claim_years & col_years:
-                    return f"value {value} belongs to column '{col}', not to {sorted(claim_years)}"
+            return "NUMERIC_MISMATCH", f"claim says '{scale}' but the evidence units do not"
+    # Row and column semantics: only for table rows (prose is left to NLI), and never for years.
+    table_checks = [c for c in checks if c.node.metadata.get("row_cells")]
+    values = [v for v in dict.fromkeys(claim_values) if not _YEARS.fullmatch(v)]
+    if table_checks and values:
+        result = check_value_semantics(claim, values, table_checks, derived=False)
+        if result and result[0] == "NUMERIC_MISMATCH":
+            return result
     return None
 
 
@@ -317,10 +474,53 @@ def _eval_expr(node: ast.AST) -> float | bool:
     raise ValueError("unsupported expression")
 
 
+_CALC_NUM = re.compile(r"(?<![\w.])(\d+(?:,\d{3})*(?:\.\d+)?)")
+
+
+def _used_as_negative(expr: str, pos: int) -> bool:
+    """Is the number at `pos` preceded by a UNARY minus ("-21,998", "(-21,998)", "5 * -3")?"""
+    i = pos - 1
+    while i >= 0 and expr[i] in " (":
+        i -= 1
+    if i < 0 or expr[i] != "-":
+        return False
+    j = i - 1
+    while j >= 0 and expr[j] == " ":
+        j -= 1
+    return j < 0 or expr[j] in "(+-*/"
+
+
+def check_operands(claim: str, calculation: str, evidence: str,
+                   checks: list[CitationCheck]) -> tuple[str, str] | None:
+    """Correct arithmetic is not enough: each operand must have the evidence's SIGN and must MEAN
+    what the claim says (right metric row, right year column, right company). Otherwise a claim
+    like "net margin = 52,933 / 161,075" passes because both numbers occur somewhere in the
+    evidence, although 52,933 is operating income."""
+    lhs = calculation.partition("=")[0].replace("−", "-").replace("–", "-")
+    evidence_nums = numbers_in(evidence)
+    values = []
+    for m in _CALC_NUM.finditer(lhs):
+        op = _canon(m.group(1))
+        if op in UNIT_CONSTANTS:
+            continue
+        values.append(op)
+        signs = {neg for v, neg in evidence_nums if v == op}
+        negative = _used_as_negative(lhs, m.start())
+        if negative and True not in signs:
+            return "NUMERIC_MISMATCH", f"operand {m.group(1)} is used as negative but is positive in the evidence"
+        claim_pos = next((c.start() for c in _NUM.finditer(claim) if _canon(c.group(3)) == op), None)
+        in_words = claim_pos is not None and _claims_negative_in_words(claim, claim_pos)
+        if not negative and signs == {True} and not in_words:
+            return "NUMERIC_MISMATCH", (f"operand {m.group(1)} is negative in the evidence "
+                                        f"('({m.group(1)})') but is used as positive")
+    return check_value_semantics(claim, list(dict.fromkeys(values)), checks, derived=True)
+
+
 def check_calculation(claim: str, calculation: str, evidence: str) -> str | None:
     """Derived claim check. Every operand must be a quoted number, the arithmetic must reproduce
     the stated result (to its stated precision), and the claim may only use operands or that result."""
     lhs, _, rhs = calculation.partition("=")
+    lhs = lhs.replace("−", "-").replace("–", "-")
     operands = [_canon(m.group(3)) for m in _NUM.finditer(lhs)]
     evidence_values = {v for v, _ in numbers_in(evidence)}
     if not operands:
@@ -344,6 +544,8 @@ def check_calculation(claim: str, calculation: str, evidence: str) -> str | None
             return "calculation has no stated result"
         result = Decimal(m.group(3).replace(",", ""))
         decimals = max(-result.as_tuple().exponent, 0)
+        if m.group(2) or (m.group(1) and m.group(4)):      # "= -4,900" / "= (4,900)": keep the sign
+            result = -result
         tolerance = 0.5 * 10 ** -decimals + 1e-9
         if abs(value - float(result)) > tolerance:
             return f"calculation gives {value:.6g}, not the stated {stated}"
@@ -453,12 +655,22 @@ class FaithfulnessVerifier:
             v.premise = " ".join(dict.fromkeys(evidence_window(c) for c in checks))
             if claim.calculation:
                 problem = check_calculation(claim.text, claim.calculation, v.premise)
-                v.status, v.reason = ("NUMERIC_MISMATCH", problem) if problem else \
-                    ("DERIVED", "arithmetic reproduced from quoted numbers (NLI not applicable)")
+                if problem:
+                    v.status, v.reason = "NUMERIC_MISMATCH", problem
+                    continue
+                semantic = check_operands(claim.text, claim.calculation, v.premise, checks)
+                if semantic is None:
+                    sc = check_sign_and_currency(claim.text, v.premise)
+                    semantic = ("NUMERIC_MISMATCH", sc) if sc else None
+                if semantic:
+                    v.status, v.reason = semantic
+                    continue
+                v.status, v.reason = "DERIVED", ("arithmetic reproduced; operands match the claim's metrics, "
+                                                 "years and signs (NLI not applicable)")
                 continue
             problem = check_numbers(claim.text, v.premise, checks)
             if problem:
-                v.status, v.reason = "NUMERIC_MISMATCH", problem
+                v.status, v.reason = problem
                 continue
             nli_jobs.append((len(verdicts) - 1, v.premise))
         timings["citation_validation"] = (time.perf_counter() - t) * 1000
@@ -681,7 +893,7 @@ def evaluate_grounded(pipeline: GroundedRAGPipeline, eval_path: Path, llm_delay:
         for k, v in res.timings_ms.items():
             stage_ms.setdefault(k, []).append(v)
         row = {"id": item["id"], "category": item["category"], "answerable": item.get("answerable", True),
-               **retrieval_metrics(item, res.sources), "status": res.status}
+               "split": item.get("split"), **retrieval_metrics(item, res.sources), "status": res.status}
         if res.status == "generation_failed":
             row["llm_error"] = f"{res.error_kind}: {res.error}"
         elif res.status != "retrieval_only":

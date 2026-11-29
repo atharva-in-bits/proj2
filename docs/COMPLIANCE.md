@@ -63,3 +63,85 @@ Status vocabulary: **Full** (implemented as specified), **Partial**, **Missing**
 - NLI label mapping read from `model.config.id2label`.
 - Data-contract tests that prove every eval fact exists on the expected page.
 - Provider abstraction (`GeminiLLM`, `ClaudeLLM`, `build_llm_client`) and the pinned generator model.
+
+---
+
+## Part 2: Final compliance (2026-11-29, after stabilization)
+
+Test suite at the end of the work: `pytest -q` → **234 passed, 7 skipped** (6 real-Redis tests: no server;
+1 real-LLM test: not enabled). Log: `results/benchmark/logs/pytest_final.log`.
+Verification levels used below: **Verified (real)** = exercised against the real component (real models,
+real PDFs, real Gemini); **Verified (unit)** = deterministic test with fakes; **Pending** = test exists,
+real service unavailable; **Not run** = implemented, no current measurement.
+
+### Execution path (what actually runs)
+
+`api.py` lifespan → `phase5_grounded_citations.make_pipeline` → `build_index` → `RerankedHybridIndex`
+(`phase2_structured_rag.build_structured_corpus`: `extract_document` → LlamaIndex `IngestionPipeline`
+[`StructureAwareNodeParser` → `ParentNodeStore` → embedder] → `QdrantVectorStore`).
+`POST /query` → `GroundedRAGPipeline.answer`: query embedding → `RedisSemanticCache.lookup` (scope key +
+guards + cosine) → `HybridRRFRetriever` (BM25 + dense, RRF top 20) → `CrossEncoderReranker` (top 4) →
+`generate_structured_answer` → `FaithfulnessVerifier.verify` (citations → numbers/semantics → NLI) →
+`build_answer` → `cache.store` (verified answers only). The benchmark (`phase6_benchmark.py`) uses the
+same `make_pipeline` for p5.
+
+### Matrix
+
+| # | Requirement | Implementation (source) | Status | Verification | Evidence | Remaining limitations |
+|---|---|---|---|---|---|---|
+| 1 | Structure-aware PDF ingestion | `phase2_structured_rag.extract_document`, `parse_table` (word-coordinate cells: `_body_cells`, `_split_stacked`, `_merge_fragments`, `_header_rows`), `find_running_margins`, heading levels | Full | Verified (real): 3 dev PDFs + held-out Apple; Verified (unit): fixture | `tests/test_ingestion.py` (19), `tests/test_real_world_ingestion.py` (10); synthetic Markdown byte-identical before/after | Held-out Apple balance sheet / cash flow mis-detected by `find_tables()`; nested datasheet tables partly shifted; no OCR |
+| 2 | Markdown table preservation | `table_markdown` parent in the docstore + self-contained row children (`row_text`, `row_cells`), units, label header | Full | Verified (real + unit) | `test_markdown_table_is_reconstructable`, `test_row_keeps_year_to_value_mapping`, `test_fragment_columns_merged_and_parentheses_kept`, `test_collapsed_borderless_table_split_into_one_row_per_year` | Tables not detected at all become prose |
+| 3 | Overlapping semantic chunking | `SemanticChunker` (BGE breakpoints at the 20th percentile, 384/480 tokens, 64-token sentence-aligned overlap) | Full | Verified (unit) | `test_semantic_boundary_found_on_topic_change`, `test_adjacent_chunks_overlap_and_respect_limits`, `test_token_limits_respected_including_header_and_special_tokens` | Parameters are defaults, not tuned |
+| 4 | Parent-document metadata | `rag_core.make_node` schema: deterministic ids, section_path, content_type, parent_id, table_id, bbox, page spans, document_version | Full | Verified (real): Qdrant round-trip | `test_every_node_has_full_metadata_schema`, `test_metadata_and_relationships_survive_qdrant_roundtrip`, `test_balance_sheet_continues_across_pages_as_one_table` | Continuation is a heuristic |
+| 5 | Hybrid BM25 + dense, RRF | `phase3_hybrid_rag.BM25Retriever`, `reciprocal_rank_fusion` (k = 60), `HybridRRFRetriever`; identifier-preserving `tokenize` | Full | Verified (real + unit) | `tests/test_retrieval.py` (RRF hand calculation, identifiers, filters); benchmark p2 → p3: real-world MRR 0.89 → 0.97, v3 answer accuracy 0.70 → 0.86 | - |
+| 6 | Cross-encoder 20 → 4 | `phase4_rerank_cache.CrossEncoderReranker` (bge-reranker-base), `RerankedHybridIndex.retrieve_with_trace` | Full (implemented) | Verified (real) | `test_reranker_gets_at_most_20_unique_candidates_and_returns_4`; reranker study in `docs/BENCHMARK.md` | **Does not justify its latency on these evals**: v3 MRR +0.068 (CI includes 0) at +6.6 s; real-world MRR -0.118 (CI excludes 0) at +3.8 s |
+| 7 | Redis semantic cache | `RedisSemanticCache` (scope in the key, guard signature incl. metric / polarity / measure / periodicity / currency, cosine ≥ 0.94, TTL, bounded index, graceful degradation), `connect_cache_backend` | Full (implemented) | Verified (unit, FakeRedis) + real BGE embeddings; **real Redis: Pending** | `tests/test_cache.py` (17 incompatible-metric pairs miss at similarity 1.0, 8 paraphrases hit), `test_bge_similarity_alone_cannot_separate_incompatible_queries`; cache-layer run: cold P50 3,525 ms, warm 19 ms (FakeRedis) | Real-Redis suite `tests/test_external.py` (6 tests) not run; guards are vocabulary-based |
+| 8 | Structured claim-level citations | `Citation` / `Claim` / `GroundedResponse` (Pydantic, Gemini JSON schema), `validate_citation` (supplied chunk, page, verbatim quote on that page) | Full | Verified (real): v3 p5 citation validity 1.00 | `tests/test_stage4_grounded_citations.py` (27) | - |
+| 9 | Independent verification (NLI + numbers) | `FaithfulnessVerifier.verify`: `check_numbers`, `check_sign_and_currency`, `check_value_semantics`, `check_operands`, `check_calculation`, then DeBERTa NLI on the evidence window | Full | Verified (unit, adversarial) + real NLI | `tests/test_numeric_verification.py` (31), `test_real_nli_rejects_wrong_value_and_unsupported_claim`; v3 p5 unsupported-claim rate 0.03, no correct claim rejected by the new checks | Comparison direction not checked; sign words are a heuristic; rescaled values are rejected |
+| 10 | FastAPI endpoints | `api.py`: `/health`, `/query` (document filter, use_cache), `/chunks/{id}`, `DELETE /cache`; models loaded in lifespan; threadpool + inference semaphore | Full | Verified (unit, stubbed models) | `tests/test_api.py` (4) | No auth; single process; not load-tested |
+| 11 | RAGAS (faithfulness, context recall, answer relevancy) | `phase6_benchmark.build_ragas_metrics`, `grade_row`, `grade_phase` | Implemented | **Not run** for the current code | Earlier gradings of old code are archived, not reported | Gemini free-tier daily quota (500 requests) exhausted; run after reset |
+| 12 | LlamaIndex as the framework | Documents, TextNodes, relationships, `IngestionPipeline`, `QdrantVectorStore`, `BaseRetriever`, `BaseNodePostprocessor`, `SimpleDocumentStore` in the execution path above | Full | Verified (real) | `tests/test_integration.py` | - |
+| 13 | Real-world validation corpus | `data/real_world/SOURCES.json`, `scripts/fetch_real_world_corpus.py`, `data/eval_real_world.json` (34 questions, dev / held_out) | Full | Verified (real) | `tests/test_eval_real_world.py` (48 checks on raw text) | Small (4 excerpts); dev split optimistic; PDFs fetched, not committed |
+| 14 | Benchmarks p1–p5 with identical configuration | `phase6_benchmark.py` (`--eval v3` / `rw`, `--retrieval-only`, paired bootstrap reranker study) | Partial | Verified (real) | `docs/BENCHMARK.md`, `results/benchmark/v3/`, `results/benchmark/rw/` | v3 complete except RAGAS; real-world retrieval-only; full-pipeline cache run not done |
+| 15 | Clean-environment install | `requirements.txt` (direct pins) + `requirements-lock.txt` (every package, frozen from the tested environment) | Full | Verified: fresh venv, `pip install -r requirements-lock.txt` exit 0, then `pytest -m "not integration and not external"` → 220 passed | Fresh-venv resolution of `requirements.txt`: 171 packages, 20 transitive versions differ from the tested env (reason for the lock file) | Tested on Windows 11 + Python 3.13 only |
+
+### Measured vs not measured
+
+| Measurement | Synthetic v3 | Real-world rw |
+|---|---|---|
+| Recall@4, MRR@4, page hit, fact recall, retrieval P50/P95 (p1–p5) | Measured | Measured |
+| Answer accuracy, coverage, abstention, false refusals, distractors (p1–p5) | Measured | **Not measured** (quota) |
+| Citation validity, unsupported-claim rate (p5) | Measured | **Not measured** (quota) |
+| RAGAS faithfulness / context recall / answer relevancy | **Not measured** (quota) | **Not measured** (quota) |
+| Cache cold vs warm | Cache layer measured (FakeRedis, no LLM); full pipeline **not measured** | - |
+| Real Redis | **Pending** (no server) | - |
+
+### Commands to complete the pending items
+
+```powershell
+# after the Gemini quota resets (free tier: 500 requests/day for gemini-3.5-flash-lite)
+.\.venv\Scripts\python.exe phase6_benchmark.py --eval rw --run --llm-delay 1
+.\.venv\Scripts\python.exe phase6_benchmark.py --eval v3 --ragas --concurrency 2
+.\.venv\Scripts\python.exe phase6_benchmark.py --eval rw --ragas --concurrency 2
+.\.venv\Scripts\python.exe phase6_benchmark.py --eval v3 --cache-run --llm-delay 1
+.\.venv\Scripts\python.exe phase6_benchmark.py
+
+# real Redis: any Redis 6+, e.g. Docker Desktop, or WSL (wsl --install -d Ubuntu; sudo apt install redis-server)
+docker run -d --name larp-redis -p 6379:6379 redis:7-alpine
+$env:REDIS_URL = "redis://localhost:6379/15"
+.\.venv\Scripts\python.exe -m pytest -m external -v
+# full-pipeline cache benchmark on real Redis
+$env:CACHE_BACKEND = "redis"; .\.venv\Scripts\python.exe phase6_benchmark.py --eval v3 --cache-run --llm-delay 1
+```
+
+The answer run, both RAGAS gradings and the cache run together need several hundred to over a thousand
+Gemini requests (RAGAS makes several judge calls per metric), so on the free tier they may need to be
+split across days.
+
+### Clean environment
+
+A new virtual environment (CPython 3.13.9, Windows 11, empty apart from pip) was created outside the
+project. `pip install -r requirements-lock.txt` completed with exit code 0, and the unit tier
+(`pytest -m "not integration and not external"`) gave **220 passed**. The integration tier needs the
+three Hugging Face models; it was run in the development environment (part of the 234 passed above), not
+in the clean one, to avoid re-downloading about 1.5 GB of weights.

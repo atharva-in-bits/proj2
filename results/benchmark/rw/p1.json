@@ -1,0 +1,950 @@
+{
+  "phase": "p1",
+  "description": "Naive 500-char chunks, dense search",
+  "eval": "rw",
+  "dataset_size": 34,
+  "index_build_ms": 12684.55460000041,
+  "llm_model": null,
+  "mode": "retrieval-only (no answers generated)",
+  "embed_model": "BAAI/bge-small-en-v1.5",
+  "top_k": 4,
+  "cache": "disabled",
+  "seeds": "none (deterministic retrieval; LLM sampling is provider default)",
+  "num_chunks": null,
+  "corpus_version": null,
+  "date_utc": "2026-11-29T14:20:25+00:00",
+  "git_commit": "92905de",
+  "git_dirty": true,
+  "python": "3.13.9",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+  "cpu_count": 16,
+  "summary": {
+    "questions": 34,
+    "page_hit@k": 0.9032258064516129,
+    "recall@k": 0.9032258064516129,
+    "mrr@k": 0.6989247311827957,
+    "fact_recall@k": 0.5645161290322581,
+    "retrieval_p50_ms": 43.014750000111235,
+    "retrieval_p95_ms": 65.63851499886368
+  },
+  "by_category": {
+    "table_exact": {
+      "n": 6,
+      "fact_recall": 0.3333333333333333,
+      "answer_accuracy": null
+    },
+    "sign_negative": {
+      "n": 8,
+      "fact_recall": 0.625,
+      "answer_accuracy": null
+    },
+    "multi_page_table": {
+      "n": 1,
+      "fact_recall": 0.0,
+      "answer_accuracy": null
+    },
+    "table_multicolumn": {
+      "n": 3,
+      "fact_recall": 0.6666666666666666,
+      "answer_accuracy": null
+    },
+    "derived": {
+      "n": 2,
+      "fact_recall": 0.25,
+      "answer_accuracy": null
+    },
+    "borderless_table": {
+      "n": 4,
+      "fact_recall": 0.5,
+      "answer_accuracy": null
+    },
+    "narrative": {
+      "n": 2,
+      "fact_recall": 1.0,
+      "answer_accuracy": null
+    },
+    "technical_identifier": {
+      "n": 2,
+      "fact_recall": 1.0,
+      "answer_accuracy": null
+    },
+    "merged_cell": {
+      "n": 3,
+      "fact_recall": 0.6666666666666666,
+      "answer_accuracy": null
+    },
+    "unanswerable": {
+      "n": 3,
+      "fact_recall": null,
+      "answer_accuracy": null
+    }
+  },
+  "questions": [
+    {
+      "id": "rw_brk_total_revenues_2023",
+      "category": "table_exact",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:naive:016:p[4, 5]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:057:p[10]",
+        "berkshire_hathaway_2023_10k_statements:naive:011:p[3, 4]",
+        "berkshire_hathaway_2023_10k_statements:naive:002:p[1, 2]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.3333333333333333,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "364,482"
+      ],
+      "user_input": "What were Berkshire Hathaway's total revenues in 2023?",
+      "reference": "Berkshire Hathaway's total revenues were $364,482 million in 2023.",
+      "contexts": [
+        " comprehensive income, net\n\u2014\n1,289\n\u2014\n\u2014\n29\n1,318\nAcquisition of common stock\n\u2014\n\u2014\n\u2014\n(8,976)\n\u2014\n(8,976)\nTransactions with noncontrolling interests and other\n(687)\n\u2014\n\u2014\n\u2014\n(2,974)\n(3,661)\nBalance at December 31, 2023\n$\n34,488 $\n(3,763) $\n607,350 $\n(76,802) $\n6,236 $\n567,509\nSee accompanying Notes to Consolidated Financial Statements\n\nK-74\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nCash flows from operating ",
+        ". . . . . . . . . . . . . . . . . . . .\n$37,350 \n$30,853 \nAt Berkshire\u2019s annual gathering on May 6, 2023, I presented the first quarter\u2019s results \nwhich had been released early that morning. I followed with a short summary of the outlook for \nthe full year: (1) most of our non-insurance businesses faced lower earnings in 2023; (2) that \ndecline would be cushioned by decent results at our two largest non-insurance businesses, BNSF \nand Berkshire Hathaway Energy (\u201cBHE\u201d) which, combined, had accoun",
+        "e outstanding are equal to one-fifteen-hundredth of the equivalent Class A\namount. See Note 22.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-73\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF COMPREHENSIVE INCOME\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nNet earnings (loss)\n$\n97,147\n$\n(21,998)\n$\n90,949\nOther comprehensive income:\nUnrealized gains (losses) on investments\n477\n(713)\n(217)\nApplicable income taxes\n(100)\n158\n50\nForeign currency ",
+        "gulatory assets\n5,565\n5,062\nOther\n30,397\n22,190\n258,772\n222,463\n$\n1,069,978\n$\n948,465\n* Includes U.S. Treasury Bills with maturities of three months or less when purchased of $4.8 billion at December 31, 2023\nand $2.6 billion at December 31, 2022.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-71\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED BALANCE SHEETS\n(dollars in millions)\nDecember 31,\n2023\n2022\nLIABILITIES AND SHAREHOLDERS\u2019 EQUITY\nInsurance and Other:\nUnpaid losses "
+      ]
+    },
+    {
+      "id": "rw_brk_investment_losses_2022",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:naive:016:p[4, 5]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:024:p[5]",
+        "berkshire_hathaway_2023_10k_statements:naive:002:p[1, 2]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:055:p[10]"
+      ],
+      "page_hit": false,
+      "recall_at_k": 0.0,
+      "mrr": 0.0,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "67,899"
+      ],
+      "user_input": "What were Berkshire Hathaway's investment and derivative contract gains or losses in 2022?",
+      "reference": "In 2022 Berkshire Hathaway had investment and derivative contract losses of $67,899 million, shown as (67,899).",
+      "contexts": [
+        " comprehensive income, net\n\u2014\n1,289\n\u2014\n\u2014\n29\n1,318\nAcquisition of common stock\n\u2014\n\u2014\n\u2014\n(8,976)\n\u2014\n(8,976)\nTransactions with noncontrolling interests and other\n(687)\n\u2014\n\u2014\n\u2014\n(2,974)\n(3,661)\nBalance at December 31, 2023\n$\n34,488 $\n(3,763) $\n607,350 $\n(76,802) $\n6,236 $\n567,509\nSee accompanying Notes to Consolidated Financial Statements\n\nK-74\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nCash flows from operating ",
+        "n \nbusiness \u2013 was $8.9 trillion in 2022. (The 2023 number for the S&P has not yet been tallied but is \nunlikely to materially exceed $9.5 trillion.) \nBy this measure, Berkshire now occupies nearly 6% of the universe in which it operates. \nDoubling our huge base is simply not possible within, say, a five-year period, particularly because \nwe are highly averse to issuing shares (an act that immediately juices net worth). \nThere remain only a handful of companies in this country capable of truly mo",
+        "gulatory assets\n5,565\n5,062\nOther\n30,397\n22,190\n258,772\n222,463\n$\n1,069,978\n$\n948,465\n* Includes U.S. Treasury Bills with maturities of three months or less when purchased of $4.8 billion at December 31, 2023\nand $2.6 billion at December 31, 2022.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-71\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED BALANCE SHEETS\n(dollars in millions)\nDecember 31,\n2023\n2022\nLIABILITIES AND SHAREHOLDERS\u2019 EQUITY\nInsurance and Other:\nUnpaid losses ",
+        "ough open-market purchases takes a lot of patience and an extended period of \n\u201cfriendly\u201d prices. The process is like turning a battleship. That is an important disadvantage which \nwe did not face in our early days at Berkshire. \nThe Scorecard in 2023 \nEvery quarter we issue a press release that reports our summarized operating earnings (or \nloss) in a manner similar to what is shown below. Here is the full-year compilation: \n \n(in $ millions) \n \n2023 \n2022 \nInsurance-underwriting . . . . . . . ."
+      ]
+    },
+    {
+      "id": "rw_brk_net_earnings_attrib_2022",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:naive:013:p[4]",
+        "berkshire_hathaway_2023_10k_statements:naive:011:p[3, 4]",
+        "berkshire_hathaway_2023_10k_statements:naive:010:p[3]",
+        "berkshire_hathaway_2023_10k_statements:naive:016:p[4, 5]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.5,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "What were the net earnings (loss) attributable to Berkshire Hathaway shareholders in 2022?",
+      "reference": "Berkshire Hathaway shareholders had a net loss of $22,759 million in 2022, shown as $(22,759).",
+      "contexts": [
+        "ncome attributable to noncontrolling interests\n953\n700\n1,030\nComprehensive income attributable to Berkshire Hathaway shareholders\n$\n97,512\n$\n(19,688)\n$\n91,808\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF CHANGES IN SHAREHOLDERS\u2019 EQUITY\n(dollars in millions)\nBerkshire Hathaway shareholders\u2019 equity\nCommon\nstock\nand capital\nin excess of\npar value\nAccumulated\nother\ncomprehensive\nincome\nRetained\nearnings\nTreasury\nstock\nNon-\ncontrolling\ninterests\nTotal\nBalance at December 31, 20",
+        "e outstanding are equal to one-fifteen-hundredth of the equivalent Class A\namount. See Note 22.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-73\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF COMPREHENSIVE INCOME\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nNet earnings (loss)\n$\n97,147\n$\n(21,998)\n$\n90,949\nOther comprehensive income:\nUnrealized gains (losses) on investments\n477\n(713)\n(217)\nApplicable income taxes\n(100)\n158\n50\nForeign currency ",
+        "e to Berkshire Hathaway\nshareholders\n$\n96,223\n$\n(22,759) $\n89,937\nNet earnings (loss) per average equivalent Class A share\n$\n66,412\n$\n(15,494) $\n59,554\nNet earnings (loss) per average equivalent Class B share*\n$\n44.27\n$\n(10.33) $\n39.70\nAverage equivalent Class A shares outstanding\n1,448,880\n1,468,876\n1,510,180\nAverage equivalent Class B shares outstanding\n2,173,319,709\n2,203,313,642\n2,265,269,867\n* Net earnings per average equivalent Class B share outstanding are equal to one-fifteen-hundredth o",
+        " comprehensive income, net\n\u2014\n1,289\n\u2014\n\u2014\n29\n1,318\nAcquisition of common stock\n\u2014\n\u2014\n\u2014\n(8,976)\n\u2014\n(8,976)\nTransactions with noncontrolling interests and other\n(687)\n\u2014\n\u2014\n\u2014\n(2,974)\n(3,661)\nBalance at December 31, 2023\n$\n34,488 $\n(3,763) $\n607,350 $\n(76,802) $\n6,236 $\n567,509\nSee accompanying Notes to Consolidated Financial Statements\n\nK-74\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nCash flows from operating "
+      ]
+    },
+    {
+      "id": "rw_brk_income_tax_2022",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:naive:016:p[4, 5]",
+        "berkshire_hathaway_2023_10k_statements:naive:011:p[3, 4]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:057:p[10]",
+        "berkshire_hathaway_2023_10k_statements:naive:009:p[3]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.5,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "What was Berkshire Hathaway's income tax expense (benefit) in 2022?",
+      "reference": "Berkshire Hathaway recorded an income tax benefit of $8,502 million in 2022, shown as (8,502).",
+      "contexts": [
+        " comprehensive income, net\n\u2014\n1,289\n\u2014\n\u2014\n29\n1,318\nAcquisition of common stock\n\u2014\n\u2014\n\u2014\n(8,976)\n\u2014\n(8,976)\nTransactions with noncontrolling interests and other\n(687)\n\u2014\n\u2014\n\u2014\n(2,974)\n(3,661)\nBalance at December 31, 2023\n$\n34,488 $\n(3,763) $\n607,350 $\n(76,802) $\n6,236 $\n567,509\nSee accompanying Notes to Consolidated Financial Statements\n\nK-74\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nCash flows from operating ",
+        "e outstanding are equal to one-fifteen-hundredth of the equivalent Class A\namount. See Note 22.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-73\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF COMPREHENSIVE INCOME\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nNet earnings (loss)\n$\n97,147\n$\n(21,998)\n$\n90,949\nOther comprehensive income:\nUnrealized gains (losses) on investments\n477\n(713)\n(217)\nApplicable income taxes\n(100)\n158\n50\nForeign currency ",
+        ". . . . . . . . . . . . . . . . . . . .\n$37,350 \n$30,853 \nAt Berkshire\u2019s annual gathering on May 6, 2023, I presented the first quarter\u2019s results \nwhich had been released early that morning. I followed with a short summary of the outlook for \nthe full year: (1) most of our non-insurance businesses faced lower earnings in 2023; (2) that \ndecline would be cushioned by decent results at our two largest non-insurance businesses, BNSF \nand Berkshire Hathaway Energy (\u201cBHE\u201d) which, combined, had accoun",
+        "86\n92,189\n41,327\n37,137\nTotal costs and expenses\n321,144\n266,484\n243,752\nEarnings (loss) before income taxes and equity method earnings\n118,193\n(32,363)\n110,975\nEquity method earnings\n1,973\n1,863\n886\nEarnings (loss) before income taxes\n120,166\n(30,500)\n111,861\nIncome tax expense (benefit)\n23,019\n(8,502)\n20,912\nNet earnings (loss)\n97,147\n(21,998)\n90,949\nEarnings attributable to noncontrolling interests\n924\n761\n1,012\nNet earnings (loss) attributable to Berkshire Hathaway\nshareholders\n$\n96,223\n$\n(2"
+      ]
+    },
+    {
+      "id": "rw_brk_total_liabilities_2023",
+      "category": "multi_page_table",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:naive:016:p[4, 5]",
+        "berkshire_hathaway_2023_10k_statements:naive:002:p[1, 2]",
+        "berkshire_hathaway_2023_10k_statements:naive:011:p[3, 4]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:057:p[10]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.5,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "499,208"
+      ],
+      "user_input": "What were Berkshire Hathaway's total liabilities at December 31, 2023?",
+      "reference": "Berkshire Hathaway's total liabilities were $499,208 million at December 31, 2023.",
+      "contexts": [
+        " comprehensive income, net\n\u2014\n1,289\n\u2014\n\u2014\n29\n1,318\nAcquisition of common stock\n\u2014\n\u2014\n\u2014\n(8,976)\n\u2014\n(8,976)\nTransactions with noncontrolling interests and other\n(687)\n\u2014\n\u2014\n\u2014\n(2,974)\n(3,661)\nBalance at December 31, 2023\n$\n34,488 $\n(3,763) $\n607,350 $\n(76,802) $\n6,236 $\n567,509\nSee accompanying Notes to Consolidated Financial Statements\n\nK-74\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nCash flows from operating ",
+        "gulatory assets\n5,565\n5,062\nOther\n30,397\n22,190\n258,772\n222,463\n$\n1,069,978\n$\n948,465\n* Includes U.S. Treasury Bills with maturities of three months or less when purchased of $4.8 billion at December 31, 2023\nand $2.6 billion at December 31, 2022.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-71\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED BALANCE SHEETS\n(dollars in millions)\nDecember 31,\n2023\n2022\nLIABILITIES AND SHAREHOLDERS\u2019 EQUITY\nInsurance and Other:\nUnpaid losses ",
+        "e outstanding are equal to one-fifteen-hundredth of the equivalent Class A\namount. See Note 22.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-73\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF COMPREHENSIVE INCOME\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nNet earnings (loss)\n$\n97,147\n$\n(21,998)\n$\n90,949\nOther comprehensive income:\nUnrealized gains (losses) on investments\n477\n(713)\n(217)\nApplicable income taxes\n(100)\n158\n50\nForeign currency ",
+        ". . . . . . . . . . . . . . . . . . . .\n$37,350 \n$30,853 \nAt Berkshire\u2019s annual gathering on May 6, 2023, I presented the first quarter\u2019s results \nwhich had been released early that morning. I followed with a short summary of the outlook for \nthe full year: (1) most of our non-insurance businesses faced lower earnings in 2023; (2) that \ndecline would be cushioned by decent results at our two largest non-insurance businesses, BNSF \nand Berkshire Hathaway Energy (\u201cBHE\u201d) which, combined, had accoun"
+      ]
+    },
+    {
+      "id": "rw_brk_equity_securities_2022",
+      "category": "table_multicolumn",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:naive:016:p[4, 5]",
+        "berkshire_hathaway_2023_10k_statements:naive:002:p[1, 2]",
+        "berkshire_hathaway_2023_10k_statements:naive:000:p[1]",
+        "berkshire_hathaway_2023_10k_statements:naive:011:p[3, 4]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.5,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "What was the value of Berkshire Hathaway's investments in equity securities at December 31, 2022?",
+      "reference": "Berkshire Hathaway's investments in equity securities were $308,793 million at December 31, 2022.",
+      "contexts": [
+        " comprehensive income, net\n\u2014\n1,289\n\u2014\n\u2014\n29\n1,318\nAcquisition of common stock\n\u2014\n\u2014\n\u2014\n(8,976)\n\u2014\n(8,976)\nTransactions with noncontrolling interests and other\n(687)\n\u2014\n\u2014\n\u2014\n(2,974)\n(3,661)\nBalance at December 31, 2023\n$\n34,488 $\n(3,763) $\n607,350 $\n(76,802) $\n6,236 $\n567,509\nSee accompanying Notes to Consolidated Financial Statements\n\nK-74\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nCash flows from operating ",
+        "gulatory assets\n5,565\n5,062\nOther\n30,397\n22,190\n258,772\n222,463\n$\n1,069,978\n$\n948,465\n* Includes U.S. Treasury Bills with maturities of three months or less when purchased of $4.8 billion at December 31, 2023\nand $2.6 billion at December 31, 2022.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-71\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED BALANCE SHEETS\n(dollars in millions)\nDecember 31,\n2023\n2022\nLIABILITIES AND SHAREHOLDERS\u2019 EQUITY\nInsurance and Other:\nUnpaid losses ",
+        "K-70\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED BALANCE SHEETS\n(dollars in millions)\nDecember 31,\n2023\n2022\nASSETS\nInsurance and Other:\nCash and cash equivalents*\n$\n33,672\n$\n32,260\nShort-term investments in U.S. Treasury Bills\n129,619\n92,774\nInvestments in fixed maturity securities\n23,758\n25,128\nInvestments in equity securities\n353,842\n308,793\nEquity method investments\n29,066\n28,050\nLoans and finance receivables\n24,681\n23,208\nOther receivables\n44,174\n43,490\nInventories\n24,159\n25,366\nP",
+        "e outstanding are equal to one-fifteen-hundredth of the equivalent Class A\namount. See Note 22.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-73\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF COMPREHENSIVE INCOME\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nNet earnings (loss)\n$\n97,147\n$\n(21,998)\n$\n90,949\nOther comprehensive income:\nUnrealized gains (losses) on investments\n477\n(713)\n(217)\nApplicable income taxes\n(100)\n158\n50\nForeign currency "
+      ]
+    },
+    {
+      "id": "rw_brk_treasury_stock_2023",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:naive:002:p[1, 2]",
+        "berkshire_hathaway_2023_10k_statements:naive:016:p[4, 5]",
+        "berkshire_hathaway_2023_10k_statements:naive:000:p[1]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:057:p[10]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "What was Berkshire Hathaway's treasury stock, at cost, at December 31, 2023?",
+      "reference": "Treasury stock, at cost, was $(76,802) million at December 31, 2023, a reduction of shareholders' equity.",
+      "contexts": [
+        "gulatory assets\n5,565\n5,062\nOther\n30,397\n22,190\n258,772\n222,463\n$\n1,069,978\n$\n948,465\n* Includes U.S. Treasury Bills with maturities of three months or less when purchased of $4.8 billion at December 31, 2023\nand $2.6 billion at December 31, 2022.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-71\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED BALANCE SHEETS\n(dollars in millions)\nDecember 31,\n2023\n2022\nLIABILITIES AND SHAREHOLDERS\u2019 EQUITY\nInsurance and Other:\nUnpaid losses ",
+        " comprehensive income, net\n\u2014\n1,289\n\u2014\n\u2014\n29\n1,318\nAcquisition of common stock\n\u2014\n\u2014\n\u2014\n(8,976)\n\u2014\n(8,976)\nTransactions with noncontrolling interests and other\n(687)\n\u2014\n\u2014\n\u2014\n(2,974)\n(3,661)\nBalance at December 31, 2023\n$\n34,488 $\n(3,763) $\n607,350 $\n(76,802) $\n6,236 $\n567,509\nSee accompanying Notes to Consolidated Financial Statements\n\nK-74\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nCash flows from operating ",
+        "K-70\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED BALANCE SHEETS\n(dollars in millions)\nDecember 31,\n2023\n2022\nASSETS\nInsurance and Other:\nCash and cash equivalents*\n$\n33,672\n$\n32,260\nShort-term investments in U.S. Treasury Bills\n129,619\n92,774\nInvestments in fixed maturity securities\n23,758\n25,128\nInvestments in equity securities\n353,842\n308,793\nEquity method investments\n29,066\n28,050\nLoans and finance receivables\n24,681\n23,208\nOther receivables\n44,174\n43,490\nInventories\n24,159\n25,366\nP",
+        ". . . . . . . . . . . . . . . . . . . .\n$37,350 \n$30,853 \nAt Berkshire\u2019s annual gathering on May 6, 2023, I presented the first quarter\u2019s results \nwhich had been released early that morning. I followed with a short summary of the outlook for \nthe full year: (1) most of our non-insurance businesses faced lower earnings in 2023; (2) that \ndecline would be cushioned by decent results at our two largest non-insurance businesses, BNSF \nand Berkshire Hathaway Energy (\u201cBHE\u201d) which, combined, had accoun"
+      ]
+    },
+    {
+      "id": "rw_brk_class_b_eps_2023",
+      "category": "table_exact",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:naive:010:p[3]",
+        "berkshire_hathaway_2023_10k_statements:naive:011:p[3, 4]",
+        "berkshire_hathaway_2023_10k_statements:naive:016:p[4, 5]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:057:p[10]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "What were Berkshire Hathaway's net earnings per average equivalent Class B share in 2023?",
+      "reference": "Net earnings per average equivalent Class B share were $44.27 in 2023.",
+      "contexts": [
+        "e to Berkshire Hathaway\nshareholders\n$\n96,223\n$\n(22,759) $\n89,937\nNet earnings (loss) per average equivalent Class A share\n$\n66,412\n$\n(15,494) $\n59,554\nNet earnings (loss) per average equivalent Class B share*\n$\n44.27\n$\n(10.33) $\n39.70\nAverage equivalent Class A shares outstanding\n1,448,880\n1,468,876\n1,510,180\nAverage equivalent Class B shares outstanding\n2,173,319,709\n2,203,313,642\n2,265,269,867\n* Net earnings per average equivalent Class B share outstanding are equal to one-fifteen-hundredth o",
+        "e outstanding are equal to one-fifteen-hundredth of the equivalent Class A\namount. See Note 22.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-73\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF COMPREHENSIVE INCOME\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nNet earnings (loss)\n$\n97,147\n$\n(21,998)\n$\n90,949\nOther comprehensive income:\nUnrealized gains (losses) on investments\n477\n(713)\n(217)\nApplicable income taxes\n(100)\n158\n50\nForeign currency ",
+        " comprehensive income, net\n\u2014\n1,289\n\u2014\n\u2014\n29\n1,318\nAcquisition of common stock\n\u2014\n\u2014\n\u2014\n(8,976)\n\u2014\n(8,976)\nTransactions with noncontrolling interests and other\n(687)\n\u2014\n\u2014\n\u2014\n(2,974)\n(3,661)\nBalance at December 31, 2023\n$\n34,488 $\n(3,763) $\n607,350 $\n(76,802) $\n6,236 $\n567,509\nSee accompanying Notes to Consolidated Financial Statements\n\nK-74\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nCash flows from operating ",
+        ". . . . . . . . . . . . . . . . . . . .\n$37,350 \n$30,853 \nAt Berkshire\u2019s annual gathering on May 6, 2023, I presented the first quarter\u2019s results \nwhich had been released early that morning. I followed with a short summary of the outlook for \nthe full year: (1) most of our non-insurance businesses faced lower earnings in 2023; (2) that \ndecline would be cushioned by decent results at our two largest non-insurance businesses, BNSF \nand Berkshire Hathaway Energy (\u201cBHE\u201d) which, combined, had accoun"
+      ]
+    },
+    {
+      "id": "rw_brk_revenue_increase_2023",
+      "category": "derived",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:naive:016:p[4, 5]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:057:p[10]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:024:p[5]",
+        "berkshire_hathaway_2023_10k_statements:naive:011:p[3, 4]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.25,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "364,482",
+        "302,020"
+      ],
+      "user_input": "By how much did Berkshire Hathaway's total revenues increase from 2022 to 2023?",
+      "reference": "Total revenues increased by $62,462 million, from $302,020 million in 2022 to $364,482 million in 2023.",
+      "contexts": [
+        " comprehensive income, net\n\u2014\n1,289\n\u2014\n\u2014\n29\n1,318\nAcquisition of common stock\n\u2014\n\u2014\n\u2014\n(8,976)\n\u2014\n(8,976)\nTransactions with noncontrolling interests and other\n(687)\n\u2014\n\u2014\n\u2014\n(2,974)\n(3,661)\nBalance at December 31, 2023\n$\n34,488 $\n(3,763) $\n607,350 $\n(76,802) $\n6,236 $\n567,509\nSee accompanying Notes to Consolidated Financial Statements\n\nK-74\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nCash flows from operating ",
+        ". . . . . . . . . . . . . . . . . . . .\n$37,350 \n$30,853 \nAt Berkshire\u2019s annual gathering on May 6, 2023, I presented the first quarter\u2019s results \nwhich had been released early that morning. I followed with a short summary of the outlook for \nthe full year: (1) most of our non-insurance businesses faced lower earnings in 2023; (2) that \ndecline would be cushioned by decent results at our two largest non-insurance businesses, BNSF \nand Berkshire Hathaway Energy (\u201cBHE\u201d) which, combined, had accoun",
+        "n \nbusiness \u2013 was $8.9 trillion in 2022. (The 2023 number for the S&P has not yet been tallied but is \nunlikely to materially exceed $9.5 trillion.) \nBy this measure, Berkshire now occupies nearly 6% of the universe in which it operates. \nDoubling our huge base is simply not possible within, say, a five-year period, particularly because \nwe are highly averse to issuing shares (an act that immediately juices net worth). \nThere remain only a handful of companies in this country capable of truly mo",
+        "e outstanding are equal to one-fifteen-hundredth of the equivalent Class A\namount. See Note 22.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-73\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF COMPREHENSIVE INCOME\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nNet earnings (loss)\n$\n97,147\n$\n(21,998)\n$\n90,949\nOther comprehensive income:\nUnrealized gains (losses) on investments\n477\n(713)\n(217)\nApplicable income taxes\n(100)\n158\n50\nForeign currency "
+      ]
+    },
+    {
+      "id": "rw_brk_depreciation_2023",
+      "category": "table_exact",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:naive:016:p[4, 5]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:057:p[10]",
+        "berkshire_hathaway_2023_10k_statements:naive:011:p[3, 4]",
+        "berkshire_hathaway_2023_10k_statements:naive:002:p[1, 2]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "12,486"
+      ],
+      "user_input": "How much depreciation and amortization did Berkshire Hathaway report in its 2023 cash flow statement?",
+      "reference": "Depreciation and amortization was $12,486 million in 2023.",
+      "contexts": [
+        " comprehensive income, net\n\u2014\n1,289\n\u2014\n\u2014\n29\n1,318\nAcquisition of common stock\n\u2014\n\u2014\n\u2014\n(8,976)\n\u2014\n(8,976)\nTransactions with noncontrolling interests and other\n(687)\n\u2014\n\u2014\n\u2014\n(2,974)\n(3,661)\nBalance at December 31, 2023\n$\n34,488 $\n(3,763) $\n607,350 $\n(76,802) $\n6,236 $\n567,509\nSee accompanying Notes to Consolidated Financial Statements\n\nK-74\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nCash flows from operating ",
+        ". . . . . . . . . . . . . . . . . . . .\n$37,350 \n$30,853 \nAt Berkshire\u2019s annual gathering on May 6, 2023, I presented the first quarter\u2019s results \nwhich had been released early that morning. I followed with a short summary of the outlook for \nthe full year: (1) most of our non-insurance businesses faced lower earnings in 2023; (2) that \ndecline would be cushioned by decent results at our two largest non-insurance businesses, BNSF \nand Berkshire Hathaway Energy (\u201cBHE\u201d) which, combined, had accoun",
+        "e outstanding are equal to one-fifteen-hundredth of the equivalent Class A\namount. See Note 22.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-73\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF COMPREHENSIVE INCOME\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nNet earnings (loss)\n$\n97,147\n$\n(21,998)\n$\n90,949\nOther comprehensive income:\nUnrealized gains (losses) on investments\n477\n(713)\n(217)\nApplicable income taxes\n(100)\n158\n50\nForeign currency ",
+        "gulatory assets\n5,565\n5,062\nOther\n30,397\n22,190\n258,772\n222,463\n$\n1,069,978\n$\n948,465\n* Includes U.S. Treasury Bills with maturities of three months or less when purchased of $4.8 billion at December 31, 2023\nand $2.6 billion at December 31, 2022.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-71\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED BALANCE SHEETS\n(dollars in millions)\nDecember 31,\n2023\n2022\nLIABILITIES AND SHAREHOLDERS\u2019 EQUITY\nInsurance and Other:\nUnpaid losses "
+      ]
+    },
+    {
+      "id": "rw_ltr_brk_market_value_1974",
+      "category": "borderless_table",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_shareholder_letter:naive:024:p[5]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:055:p[10]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:015:p[3, 4]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:057:p[10]"
+      ],
+      "page_hit": false,
+      "recall_at_k": 0.0,
+      "mrr": 0.0,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "48.7"
+      ],
+      "user_input": "According to Berkshire's 2023 shareholder letter, what was the annual percentage change in Berkshire's per-share market value in 1974?",
+      "reference": "Berkshire's per-share market value changed by (48.7)%, a decline of 48.7%, in 1974.",
+      "contexts": [
+        "n \nbusiness \u2013 was $8.9 trillion in 2022. (The 2023 number for the S&P has not yet been tallied but is \nunlikely to materially exceed $9.5 trillion.) \nBy this measure, Berkshire now occupies nearly 6% of the universe in which it operates. \nDoubling our huge base is simply not possible within, say, a five-year period, particularly because \nwe are highly averse to issuing shares (an act that immediately juices net worth). \nThere remain only a handful of companies in this country capable of truly mo",
+        "ough open-market purchases takes a lot of patience and an extended period of \n\u201cfriendly\u201d prices. The process is like turning a battleship. That is an important disadvantage which \nwe did not face in our early days at Berkshire. \nThe Scorecard in 2023 \nEvery quarter we issue a press release that reports our summarized operating earnings (or \nloss) in a manner similar to what is shown below. Here is the full-year compilation: \n \n(in $ millions) \n \n2023 \n2022 \nInsurance-underwriting . . . . . . . .",
+        "will find somewhat useful \u2013 but only as a starting point \u2013 in \nevaluating a business. Accordingly, Berkshire also reports to Bertie and you what we call \n\u201coperating earnings.\u201d Here is the story they tell: $27.6 billion for 2021; $30.9 billion for 2022 and \n$37.4 billion for 2023. \n4 \n\nThe primary difference between the mandated figures and the ones Berkshire prefers is that \nwe exclude unrealized capital gains or losses that at times can exceed $5 billion a day. Ironically, \nour preference was p",
+        ". . . . . . . . . . . . . . . . . . . .\n$37,350 \n$30,853 \nAt Berkshire\u2019s annual gathering on May 6, 2023, I presented the first quarter\u2019s results \nwhich had been released early that morning. I followed with a short summary of the outlook for \nthe full year: (1) most of our non-insurance businesses faced lower earnings in 2023; (2) that \ndecline would be cushioned by decent results at our two largest non-insurance businesses, BNSF \nand Berkshire Hathaway Energy (\u201cBHE\u201d) which, combined, had accoun"
+      ]
+    },
+    {
+      "id": "rw_ltr_sp500_2008",
+      "category": "borderless_table",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_shareholder_letter:naive:024:p[5]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:015:p[3, 4]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:023:p[5]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:090:p[15, 16]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.25,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "37.0"
+      ],
+      "user_input": "In Berkshire's performance table, what was the S&P 500's annual percentage change with dividends included in 2008?",
+      "reference": "The S&P 500 with dividends included changed by (37.0)%, a decline of 37.0%, in 2008.",
+      "contexts": [
+        "n \nbusiness \u2013 was $8.9 trillion in 2022. (The 2023 number for the S&P has not yet been tallied but is \nunlikely to materially exceed $9.5 trillion.) \nBy this measure, Berkshire now occupies nearly 6% of the universe in which it operates. \nDoubling our huge base is simply not possible within, say, a five-year period, particularly because \nwe are highly averse to issuing shares (an act that immediately juices net worth). \nThere remain only a handful of companies in this country capable of truly mo",
+        "will find somewhat useful \u2013 but only as a starting point \u2013 in \nevaluating a business. Accordingly, Berkshire also reports to Bertie and you what we call \n\u201coperating earnings.\u201d Here is the story they tell: $27.6 billion for 2021; $30.9 billion for 2022 and \n$37.4 billion for 2023. \n4 \n\nThe primary difference between the mandated figures and the ones Berkshire prefers is that \nwe exclude unrealized capital gains or losses that at times can exceed $5 billion a day. Ironically, \nour preference was p",
+        "ate. \nIf I missed one \u2013 and I missed plenty \u2013 another always came along. \nThose days are long behind us; size did us in, though increased competition for purchases \nwas also a factor. \nBerkshire now has \u2013 by far \u2013 the largest GAAP net worth recorded by any American \nbusiness. Record operating income and a strong stock market led to a yearend figure of $561 \nbillion. The total GAAP net worth for the other 499 S&P companies \u2013 a who\u2019s who of American \nbusiness \u2013 was $8.9 trillion in 2022. (The 2023",
+        "we will have available the new 4th edition of Poor Charlie\u2019s Almanack. \nPick up a copy. Charlie\u2019s wisdom will improve your life as it has mine. \nFebruary 24, 2024\n Warren E. Buffett \nChairman of the Board \n16 \n\nBerkshire\u2019s Performance vs. the S&P 500 \n \nAnnual Percentage Change \nYear \nin Per-Share \nMarket Value of \nBerkshire \nin S&P 500 \nwith Dividends \nIncluded \n1965 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."
+      ]
+    },
+    {
+      "id": "rw_ltr_railroad_2023",
+      "category": "borderless_table",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_shareholder_letter:naive:055:p[10]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:015:p[3, 4]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:056:p[10]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:057:p[10]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "In the operating earnings scorecard of Berkshire's 2023 letter, what were the railroad's operating earnings for 2023?",
+      "reference": "The railroad's operating earnings were $5,087 million in 2023.",
+      "contexts": [
+        "ough open-market purchases takes a lot of patience and an extended period of \n\u201cfriendly\u201d prices. The process is like turning a battleship. That is an important disadvantage which \nwe did not face in our early days at Berkshire. \nThe Scorecard in 2023 \nEvery quarter we issue a press release that reports our summarized operating earnings (or \nloss) in a manner similar to what is shown below. Here is the full-year compilation: \n \n(in $ millions) \n \n2023 \n2022 \nInsurance-underwriting . . . . . . . .",
+        "will find somewhat useful \u2013 but only as a starting point \u2013 in \nevaluating a business. Accordingly, Berkshire also reports to Bertie and you what we call \n\u201coperating earnings.\u201d Here is the story they tell: $27.6 billion for 2021; $30.9 billion for 2022 and \n$37.4 billion for 2023. \n4 \n\nThe primary difference between the mandated figures and the ones Berkshire prefers is that \nwe exclude unrealized capital gains or losses that at times can exceed $5 billion a day. Ironically, \nour preference was p",
+        "2023 \n2022 \nInsurance-underwriting . . . . . . . . . . . . . . . . . . . . . .\n$ 5,428 \n$\n(30) \nInsurance-investment income . . . . . . . . . . . . . . . . .\n9,567 \n6,484 \nRailroad . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .\n5,087 \n5,946 \nUtilities and energy . . . . . . . . . . . . . . . . . . . . . . . . .\n2,331 \n3,904 \nOther businesses and miscellaneous items . . . . . . .\n14,937 \n14,549 \nOperating earnings . . . . . . . . . . . . . . . . . . . . . . . . . .\n$37,350 \n$",
+        ". . . . . . . . . . . . . . . . . . . .\n$37,350 \n$30,853 \nAt Berkshire\u2019s annual gathering on May 6, 2023, I presented the first quarter\u2019s results \nwhich had been released early that morning. I followed with a short summary of the outlook for \nthe full year: (1) most of our non-insurance businesses faced lower earnings in 2023; (2) that \ndecline would be cushioned by decent results at our two largest non-insurance businesses, BNSF \nand Berkshire Hathaway Energy (\u201cBHE\u201d) which, combined, had accoun"
+      ]
+    },
+    {
+      "id": "rw_ltr_operating_earnings_2022",
+      "category": "borderless_table",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_shareholder_letter:naive:055:p[10]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:015:p[3, 4]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:024:p[5]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:057:p[10]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "What were Berkshire's total operating earnings for 2022 in the scorecard table of the 2023 letter, in millions?",
+      "reference": "Operating earnings for 2022 were $30,853 million.",
+      "contexts": [
+        "ough open-market purchases takes a lot of patience and an extended period of \n\u201cfriendly\u201d prices. The process is like turning a battleship. That is an important disadvantage which \nwe did not face in our early days at Berkshire. \nThe Scorecard in 2023 \nEvery quarter we issue a press release that reports our summarized operating earnings (or \nloss) in a manner similar to what is shown below. Here is the full-year compilation: \n \n(in $ millions) \n \n2023 \n2022 \nInsurance-underwriting . . . . . . . .",
+        "will find somewhat useful \u2013 but only as a starting point \u2013 in \nevaluating a business. Accordingly, Berkshire also reports to Bertie and you what we call \n\u201coperating earnings.\u201d Here is the story they tell: $27.6 billion for 2021; $30.9 billion for 2022 and \n$37.4 billion for 2023. \n4 \n\nThe primary difference between the mandated figures and the ones Berkshire prefers is that \nwe exclude unrealized capital gains or losses that at times can exceed $5 billion a day. Ironically, \nour preference was p",
+        "n \nbusiness \u2013 was $8.9 trillion in 2022. (The 2023 number for the S&P has not yet been tallied but is \nunlikely to materially exceed $9.5 trillion.) \nBy this measure, Berkshire now occupies nearly 6% of the universe in which it operates. \nDoubling our huge base is simply not possible within, say, a five-year period, particularly because \nwe are highly averse to issuing shares (an act that immediately juices net worth). \nThere remain only a handful of companies in this country capable of truly mo",
+        ". . . . . . . . . . . . . . . . . . . .\n$37,350 \n$30,853 \nAt Berkshire\u2019s annual gathering on May 6, 2023, I presented the first quarter\u2019s results \nwhich had been released early that morning. I followed with a short summary of the outlook for \nthe full year: (1) most of our non-insurance businesses faced lower earnings in 2023; (2) that \ndecline would be cushioned by decent results at our two largest non-insurance businesses, BNSF \nand Berkshire Hathaway Energy (\u201cBHE\u201d) which, combined, had accoun"
+      ]
+    },
+    {
+      "id": "rw_ltr_munger_death",
+      "category": "narrative",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_shareholder_letter:naive:000:p[1]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:090:p[15, 16]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:084:p[14]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:082:p[14]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "On what date did Charlie Munger die, according to Berkshire's 2023 letter?",
+      "reference": "Charlie Munger died on November 28, 2023.",
+      "contexts": [
+        "Charlie Munger \u2013 The Architect of Berkshire Hathaway  \nCharlie Munger died on November 28, just 33 days before his 100th birthday. \nThough born and raised in Omaha, he spent 80% of his life domiciled \nelsewhere. Consequently, it was not until 1959 when he was 35 that I first met him. \nIn 1962, he decided that he should take up money management. \nThree years later he told me \u2013 correctly! \u2013 that I had made a dumb decision in \nbuying control of Berkshire. But, he assured me, since I had already mad",
+        "we will have available the new 4th edition of Poor Charlie\u2019s Almanack. \nPick up a copy. Charlie\u2019s wisdom will improve your life as it has mine. \nFebruary 24, 2024\n Warren E. Buffett \nChairman of the Board \n16 \n\nBerkshire\u2019s Performance vs. the S&P 500 \n \nAnnual Percentage Change \nYear \nin Per-Share \nMarket Value of \nBerkshire \nin S&P 500 \nwith Dividends \nIncluded \n1965 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+        "gh it\u2019s been more than three decades since they moved \nto New York (in order to be where much of the action in reinsurance takes place). \nMissing from the stage this year will be Charlie. He and I were both born in Omaha about \ntwo miles from where you will sit at our May get-together. In his first ten years, Charlie lived \nabout a half-mile from where Berkshire has long maintained its office. Both Charlie and I spent \nour early years in Omaha public schools and were indelibly shaped by our Omah",
+        "esources, reputation and talent. It carried \nthe day in 2023. \nWhat is it with Omaha? \nCome to Berkshire\u2019s annual gathering on May 4, 2024. On stage you will see the three \nmanagers who now bear the prime responsibilities for steering your company. What, you may \nwonder, do the three have in common? They certainly don\u2019t look alike. Let\u2019s dig deeper. \nGreg Abel, who runs all non-insurance operations for Berkshire \u2013 and in all respects is \nready to be CEO of Berkshire tomorrow \u2013 was born and raise"
+      ]
+    },
+    {
+      "id": "rw_ltr_bnsf_track_miles",
+      "category": "narrative",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_shareholder_letter:naive:062:p[11]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:068:p[12]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:060:p[11]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:057:p[10]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "How many miles of main track does BNSF carry, according to Berkshire's 2023 letter?",
+      "reference": "BNSF carries 23,759 miles of main track.",
+      "contexts": [
+        "BNSF, the outlays in excess of GAAP depreciation charges since our purchase 14 years \nago have totaled a staggering $22 billion or more than $11\u20442 billion annually. Ouch! That sort of \ngap means BNSF dividends paid to Berkshire, its owner, will regularly fall considerably short of \nBNSF\u2019s reported earnings unless we regularly increase the railroad\u2019s debt. And that we do not \nintend to do. \nConsequently, Berkshire is receiving an acceptable return on its purchase price, though less \nthan it might",
+        "in comparisons can and should improve. \nI am particularly proud of both BNSF\u2019s contribution to the country and the people who \nwork in sub-zero outdoor jobs in North Dakota and Montana winters to keep America\u2019s \ncommercial arteries open. Railroads don\u2019t get much attention when they are working but, were \nthey unavailable, the void would be noticed immediately throughout America. \nA century from now, BNSF will continue to be a major asset of the country and of \nBerkshire. You can count on that. \n",
+        "oods that Americans need must travel to \ncustomers many hundreds or even several thousands of miles away. The country can\u2019t run without \nrail, and the industry\u2019s capital needs will always be huge. Indeed, compared to most American \nbusinesses, railroads eat capital. \nBNSF is the largest of six major rail systems that blanket North America. Our railroad \ncarries its 23,759 miles of main track, 99 tunnels, 13,495 bridges, 7,521 locomotives and assorted \nother fixed assets at $70 billion on its bal",
+        ". . . . . . . . . . . . . . . . . . . .\n$37,350 \n$30,853 \nAt Berkshire\u2019s annual gathering on May 6, 2023, I presented the first quarter\u2019s results \nwhich had been released early that morning. I followed with a short summary of the outlook for \nthe full year: (1) most of our non-insurance businesses faced lower earnings in 2023; (2) that \ndecline would be cushioned by decent results at our two largest non-insurance businesses, BNSF \nand Berkshire Hathaway Energy (\u201cBHE\u201d) which, combined, had accoun"
+      ]
+    },
+    {
+      "id": "rw_lm317_kcs_theta_ja",
+      "category": "technical_identifier",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "ti_lm317_datasheet:naive:015:p[5]",
+        "ti_lm317_datasheet:naive:013:p[4, 5]",
+        "ti_lm317_datasheet:naive:014:p[5]",
+        "ti_lm317_datasheet:naive:021:p[6]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "What is the junction-to-ambient thermal resistance R\u03b8JA of the LM317 legacy chip in the KCS (TO-220) package?",
+      "reference": "R\u03b8JA is 23.5 \u00b0C/W for the KCS (TO-220) package (legacy chip).",
+      "contexts": [
+        "ermal metrics, see the Semiconductor and IC package thermal metrics application \nnote.\n6.5 Thermal Information (New Chip)\nTHERMAL METRIC (1) (2)\nLM317\nUNIT\nDCY\n(SOT-223)\nKTT\n(TO-263)\n4 PINS\n3 PINS\nR\u03b8(JA)\nJunction-to-ambient thermal resistance\n59.6\n41.0\n\u00b0C/W\nR\u03b8JC(top)\nJunction-to-case (top) thermal resistance\n39.3\n43.6\n\u00b0C/W\nR\u03b8JB\nJunction-to-board thermal resistance\n8.4\n23.6\n\u00b0C/W\n\u03c8JT\nJunction-to-top characterization parameter\n1.8\n10.4\n\u00b0C/W\n\u03c8JB\nJunction-to-board characterization parameter\n8.3\n22.6\n",
+        "tial voltage\n3\n40\nV\nIO\nOutput current\n0.01\n1.5\nA\nTJ\nOperating virtual junction temperature\n0\n125\n\u00b0C\nLM317\nSLVS044Z \u2013 SEPTEMBER 1997 \u2013 REVISED APRIL 2025\nwww.ti.com\n6\nSubmit Document Feedback\nCopyright \u00a9 2025 Texas Instruments Incorporated\nProduct Folder Links: LM317\n\n6.4 Thermal Information (Legacy Chip)\nTHERMAL METRIC(1)\nLM317\nUNIT\nDCY\n(SOT-223)\nKCS\n(TO-220)\nKCT\n(TO-220)\nKTT\n(TO-263)\n4 PINS\n3 PINS\n3 PINS\n3 PINS\nR\u03b8(JA)\nJunction-to-ambient thermal resistance\n66.8\n23.5\n37.9\n38.0\n\u00b0C/W\nR\u03b8JC(top)\nJun",
+        " resistance\n66.8\n23.5\n37.9\n38.0\n\u00b0C/W\nR\u03b8JC(top)\nJunction-to-case (top) thermal resistance\n43.2\n15.9\n51.1\n36.5\n\u00b0C/W\nR\u03b8JB\nJunction-to-board thermal resistance\n16.9\n7.9\n23.2\n18.9\n\u00b0C/W\n\u03c8JT\nJunction-to-top characterization parameter\n3.6\n3.0\n13.0\n6.9\n\u00b0C/W\n\u03c8JB\nJunction-to-board characterization parameter\n16.8\n7.8\n22.8\n17.9\n\u00b0C/W\nR\u03b8JC(bot)\nJunction-to-case (bottom) thermal resistance\nNA\n0.1\n4.2\n1.1\n\u00b0C/W\n(1)\nFor more information about traditional and new thermal metrics, see the Semiconductor and IC packag",
+        " = 120Hz, CADJ = 10\u03bcF (over \nfull operating temperature range)\n66\n80\nLong-term stability\nTJ = 25\u00b0C\n0.3\n1 %/1k hr\n(1)\nFor the legacy chip (unless otherwise noted), the following test conditions apply: |VI \u2013 VO| = 5V, IOMAX = 1.5A, and TJ = 0\u00b0C to 125\u00b0C. \nPulse testing techniques are used to maintain the junction temperature as close to the ambient temperature as possible.\n(2)\nFor the legacy chip, line regulation is expressed as the percentage change in output voltage per 1V change at the input.\n("
+      ]
+    },
+    {
+      "id": "rw_lm317_io_differential",
+      "category": "merged_cell",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "ti_lm317_datasheet:naive:024:p[7]",
+        "ti_lm317_datasheet:naive:002:p[1]",
+        "ti_lm317_datasheet:naive:025:p[7]",
+        "ti_lm317_datasheet:naive:000:p[1]"
+      ],
+      "page_hit": false,
+      "recall_at_k": 0.0,
+      "mrr": 0.0,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "0.3",
+        "40"
+      ],
+      "user_input": "What are the minimum and maximum input-output voltage differential absolute maximum ratings of the LM317?",
+      "reference": "The input-output voltage differential is rated from \u22120.3 V (minimum) to 40 V (maximum).",
+      "contexts": [
+        "ltage regulator capable of supplying up to 1.5A over an output \nvoltage range of 1.25V to 37V. The device requires only two external resistors to set the output voltage. The \ndevice features a typical line regulation of 0.01% and typical load regulation of 0.1%. The LM317 includes \ncurrent limiting, thermal overload protection, and safe operating area protection. Overload protection remains \nfunctional even if the ADJUST pin is disconnected.\nThe LM317 is designed to minimize the IADJUST current ",
+        "7 is an adjustable three-pin, positive-voltage \nregulator capable of supplying more than 1.5A over \nan output voltage range of 1.25V to 37V. The device \nrequires only two external resistors to set the output \nvoltage. The device features a typical line regulation \nof 0.01% and typical load regulation of 0.1%. The \nLM317 includes current limiting, thermal overload \nprotection, and safe operating area protection. \nOverload protection remains functional even if the \nADJUST pin is disconnected.\nTypi",
+        "LM317 is designed to minimize the IADJUST current and make this current constant with line and load \nchanges. A 100\u03bcA current from the ADJUST pin represents an error term.\n7.2 Functional Block Diagram\n+\nOver Temp &\nOver Current\nProtection\nInput\nAdj.\nOutput\n1.25 V\nIadj\n7.3 Feature Description\n7.3.1 NPN Darlington Output Drive\nThe NPN Darlington output topology provides naturally low output impedance and an output capacitor is \noptional. A 3V headroom is recommended (VI \u2013 VO) to support maximum cu",
+        "LM317 3-Pin Adjustable Regulator\n1 Features\n\u2022\nOutput voltage range:\n\u2013\nAdjustable: 1.25V to 37V\n\u2022\nOutput current: 1.5A\n\u2022\nLine regulation: 0.01%/V (typ)\n\u2022\nLoad regulation: 0.1% (typ)\n\u2022\nInternal short-circuit current limiting\n\u2022\nThermal overload protection\n\u2022\nOutput safe-area compensation (new chip)\n\u2022\nPSRR: 80dB at 120Hz for CADJ = 10\u03bcF (new chip)\n\u2022\nPackages:\n\u2013\n4-pin, SOT-223 (DCY)\n\u2013\n3-pin, TO-263 (KTT)\n\u2013\n3-pin, TO-220 (KCS, KCT), legacy chip\n2 Applications\n\u2022\nMultifunction printers\n\u2022\nAC drive power s"
+      ]
+    },
+    {
+      "id": "rw_lm317_psrr_new_chip",
+      "category": "merged_cell",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "ti_lm317_datasheet:naive:005:p[1, 2]",
+        "ti_lm317_datasheet:naive:006:p[2]",
+        "ti_lm317_datasheet:naive:030:p[8]",
+        "ti_lm317_datasheet:naive:000:p[1]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "According to the device comparison table, what is the PSRR at 120Hz of the LM317 new chip?",
+      "reference": "The LM317 new chip has a PSRR of 80 dB at 120 Hz (the legacy chip has 64 dB).",
+      "contexts": [
+        " APRIL 2025\nAn IMPORTANT NOTICE at the end of this data sheet addresses availability, warranty, changes, use in safety-critical applications, \nintellectual property matters and other important disclaimers. PRODUCTION DATA.\n\n4 Device Comparison Table\nIOUT\nPARAMETER\nLM317\n(Legacy Chip)\nLM317\n(New Chip)\nLM317-N\nLM317A\nLM317HV\nUNIT\n1.5A\nInput voltage range\n4.25 to 40\n4.25 to 40\n4.25 to 40\n4.25 to 40\n4.25 - 60\nV\nLoad regulation accuracy\n1.5\n1.5\n1.5\n1\n1.5\n%\nPSRR (120Hz)\n64\n80\n80\n80\n65\ndB\nRecommended o",
+        "1.5\n%\nPSRR (120Hz)\n64\n80\n80\n80\n65\ndB\nRecommended operating \ntemperature\n0 to 125\n0 to 125\n0 to 125\n\u201340 to 125\n0 to 125\n\u00b0C\nTO-220 (NDE) TJA\n23.5\n23.2\n23.3\n23\n\u00b0C/W\nTO-200 (KCT) TJA\n37.9\nN/A\nN/A\n\u00b0C/W\nTO-252 TJA\nN/A\n54\n54\n\u00b0C/W\nTO-263 TJA\n38\n41\n41\nN/A\n\u00b0C/W\nSOT-223 TJA\n66.8\n59.6\n59.6\n59.6\n\u00b0C/W\nTO-92 TJA\nN/A\n186\n186\n\u00b0C/W\n0.5A\nLM317M \nInput voltage range\n3.75 to 40\nV\nLoad regulation accuracy\n1.5\n%\nPSRR (120Hz)\n80\ndB\nRecommended operating \ntemperature\n\u221240 to 125\n\u00b0C\nSOT-223 TJA\n60.2\n\u00b0C/W\nTO-252 TJA\n56.9\n\u00b0",
+        ".\nLM317\nSLVS044Z \u2013 SEPTEMBER 1997 \u2013 REVISED APRIL 2025\nwww.ti.com\n14\nSubmit Document Feedback\nCopyright \u00a9 2025 Texas Instruments Incorporated\nProduct Folder Links: LM317\n\n",
+        "LM317 3-Pin Adjustable Regulator\n1 Features\n\u2022\nOutput voltage range:\n\u2013\nAdjustable: 1.25V to 37V\n\u2022\nOutput current: 1.5A\n\u2022\nLine regulation: 0.01%/V (typ)\n\u2022\nLoad regulation: 0.1% (typ)\n\u2022\nInternal short-circuit current limiting\n\u2022\nThermal overload protection\n\u2022\nOutput safe-area compensation (new chip)\n\u2022\nPSRR: 80dB at 120Hz for CADJ = 10\u03bcF (new chip)\n\u2022\nPackages:\n\u2013\n4-pin, SOT-223 (DCY)\n\u2013\n3-pin, TO-263 (KTT)\n\u2013\n3-pin, TO-220 (KCS, KCT), legacy chip\n2 Applications\n\u2022\nMultifunction printers\n\u2022\nAC drive power s"
+      ]
+    },
+    {
+      "id": "rw_lm317_dcy_package",
+      "category": "technical_identifier",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "ti_lm317_datasheet:naive:004:p[1]",
+        "ti_lm317_datasheet:naive:008:p[2, 3]",
+        "ti_lm317_datasheet:naive:030:p[8]",
+        "ti_lm317_datasheet:naive:013:p[4, 5]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "Which package does the LM317 package code DCY refer to?",
+      "reference": "DCY is the 4-pin SOT-223 package.",
+      "contexts": [
+        ")\nPACKAGE SIZE(2)\nLM317\nDCY (SOT-223, 4)\n6.5mm \u00d7 7mm\nKTT (TO-263, 3)\n10.16mm \u00d7 15.24mm\nKCS, KCT (TO-220, 3)\n(3)\n10.16mm \u00d7 4.55mm\n(1)\nFor more information, see the Mechanical, Packaging, and \nOrderable Information.\n(2)\nThe package size (length \u00d7 width) is a nominal value and \nincludes pins, where applicable.\n(3)\nLegacy chip.\n \nR1\n240 W\nR2\n2.4 kW\nINPUT\nOUTPUT\nADJUST\nLM317\nVI\nRS\n0.2 W\nBattery-Charger Circuit\nLM317\nSLVS044Z \u2013 SEPTEMBER 1997 \u2013 REVISED APRIL 2025\nAn IMPORTANT NOTICE at the end of this",
+        "ments Incorporated\nProduct Folder Links: LM317\n\n5 Pin Configuration and Functions\n1\n2\n3\nADJUST\nOUTPUT\nINPUT\nOUTPUT\n4\nFigure 5-1. DCY Package, 4-Pin SOT-223 (Top View) \n3\n2\n1\nINPUT\nOUTPUT\nADJUST\nOUTPUT\nFigure 5-2. KCS or KCT Package, 3-Pin TO-220 \n(Top View), Legacy Chip \n3\n2\n1\nINPUT\nOUTPUT\nADJUST\nOUTPUT\nFigure 5-3. KTT Package, 3-Pin TO-263 (Top View) \nPin Functions, Metal Can Packages\nPIN\nI/O\nDESCRIPTION\nNAME\nTO-220\n(Legacy Chip)\nTO-263\nSOT-223\nADJUST\n1\n1\n1\n\u2014\nOutput voltage adjustment pin. Conn",
+        ".\nLM317\nSLVS044Z \u2013 SEPTEMBER 1997 \u2013 REVISED APRIL 2025\nwww.ti.com\n14\nSubmit Document Feedback\nCopyright \u00a9 2025 Texas Instruments Incorporated\nProduct Folder Links: LM317\n\n",
+        "tial voltage\n3\n40\nV\nIO\nOutput current\n0.01\n1.5\nA\nTJ\nOperating virtual junction temperature\n0\n125\n\u00b0C\nLM317\nSLVS044Z \u2013 SEPTEMBER 1997 \u2013 REVISED APRIL 2025\nwww.ti.com\n6\nSubmit Document Feedback\nCopyright \u00a9 2025 Texas Instruments Incorporated\nProduct Folder Links: LM317\n\n6.4 Thermal Information (Legacy Chip)\nTHERMAL METRIC(1)\nLM317\nUNIT\nDCY\n(SOT-223)\nKCS\n(TO-220)\nKCT\n(TO-220)\nKTT\n(TO-263)\n4 PINS\n3 PINS\n3 PINS\n3 PINS\nR\u03b8(JA)\nJunction-to-ambient thermal resistance\n66.8\n23.5\n37.9\n38.0\n\u00b0C/W\nR\u03b8JC(top)\nJun"
+      ]
+    },
+    {
+      "id": "rw_lm317_storage_temp",
+      "category": "merged_cell",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "ti_lm317_datasheet:naive:007:p[2, 3]",
+        "ti_lm317_datasheet:naive:013:p[4, 5]",
+        "ti_lm317_datasheet:naive:017:p[5, 6]",
+        "ti_lm317_datasheet:naive:010:p[4]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.5,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "What is the storage temperature range Tstg of the LM317?",
+      "reference": "The storage temperature range is \u221265 \u00b0C to 150 \u00b0C.",
+      "contexts": [
+        " to 125\n\u00b0C\nSOT-223 TJA\n60.2\n\u00b0C/W\nTO-252 TJA\n56.9\n\u00b0C/W\n0.1A\nLM317L \nLM317L-N \nInput voltage range\n3.75 to 40\n4.25 to 40\nV\nLoad regulation accuracy\n1\n1.5\n%\nPSRR (120Hz)\n62\n80\ndB\nRecommended operating \ntemperature\n\u201340 to 125\n\u201340 to 125\n\u00b0C\nSOT-23 TJA\n167.8\nN/A\n\u00b0C/W\nSO-8 TJA\nN/A\n165\n\u00b0C/W\nDSBGA TJA\nN/A\n290\n\u00b0C/W\nTO-92 TJA\nN/A\n180\n\u00b0C/W\nLM317\nSLVS044Z \u2013 SEPTEMBER 1997 \u2013 REVISED APRIL 2025\nwww.ti.com\n4\nSubmit Document Feedback\nCopyright \u00a9 2025 Texas Instruments Incorporated\nProduct Folder Links: LM317\n\n5 ",
+        "tial voltage\n3\n40\nV\nIO\nOutput current\n0.01\n1.5\nA\nTJ\nOperating virtual junction temperature\n0\n125\n\u00b0C\nLM317\nSLVS044Z \u2013 SEPTEMBER 1997 \u2013 REVISED APRIL 2025\nwww.ti.com\n6\nSubmit Document Feedback\nCopyright \u00a9 2025 Texas Instruments Incorporated\nProduct Folder Links: LM317\n\n6.4 Thermal Information (Legacy Chip)\nTHERMAL METRIC(1)\nLM317\nUNIT\nDCY\n(SOT-223)\nKCS\n(TO-220)\nKCT\n(TO-220)\nKTT\n(TO-263)\n4 PINS\n3 PINS\n3 PINS\n3 PINS\nR\u03b8(JA)\nJunction-to-ambient thermal resistance\n66.8\n23.5\n37.9\n38.0\n\u00b0C/W\nR\u03b8JC(top)\nJun",
+        "the Heat Sink Requirements section for heat sink techniques.\nwww.ti.com\nLM317\nSLVS044Z \u2013 SEPTEMBER 1997 \u2013 REVISED APRIL 2025\nCopyright \u00a9 2025 Texas Instruments Incorporated\nSubmit Document Feedback\n7\nProduct Folder Links: LM317\n\n6.6 Electrical Characteristics\nsome specifications apply over the full operating temperature range as noted; unless otherwise specified, TJ = 25\u00b0C, VIN \u2212 \nVOUT = 5V, and IOUT = 10mA(1)\nPARAMETER\nTEST CONDITIONS(1)\nMIN\nTYP\nMAX\nUNIT\nReference voltage\nTJ = 25\u00b0C\n1.25\nV\n3V \u2264 ",
+        "perature range (unless otherwise noted)(1) (2)\nMIN\nMAX\nUNIT\nPower dissipation\nInternally limited\nInput-output voltage differential\n\u22120.3\n40\nV\nStorage temperature, Tstg\n\u221265\n150\n\u00b0C\nOperating virtual junction temperature, TJ (legacy chip)\n\u221265\n150\n\u00b0C\n(1)\nStresses beyond those listed under Absolute Maximum Ratings may cause permanent damage to the device. These are stress \nratings only, which do not imply functional operation of the device at these or any other conditions beyond those indicated under "
+      ]
+    },
+    {
+      "id": "rw_unanswerable_brk_revenue_2019",
+      "category": "unanswerable",
+      "answerable": false,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:naive:016:p[4, 5]",
+        "berkshire_hathaway_2023_10k_statements:naive:011:p[3, 4]",
+        "berkshire_hathaway_2023_10k_statements:naive:010:p[3]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:057:p[10]"
+      ],
+      "user_input": "What were Berkshire Hathaway's total revenues in 2019?",
+      "reference": "The documents do not contain this information; the correct answer is that it is unknown.",
+      "contexts": [
+        " comprehensive income, net\n\u2014\n1,289\n\u2014\n\u2014\n29\n1,318\nAcquisition of common stock\n\u2014\n\u2014\n\u2014\n(8,976)\n\u2014\n(8,976)\nTransactions with noncontrolling interests and other\n(687)\n\u2014\n\u2014\n\u2014\n(2,974)\n(3,661)\nBalance at December 31, 2023\n$\n34,488 $\n(3,763) $\n607,350 $\n(76,802) $\n6,236 $\n567,509\nSee accompanying Notes to Consolidated Financial Statements\n\nK-74\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nCash flows from operating ",
+        "e outstanding are equal to one-fifteen-hundredth of the equivalent Class A\namount. See Note 22.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-73\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED STATEMENTS OF COMPREHENSIVE INCOME\n(dollars in millions)\nYear Ended December 31,\n2023\n2022\n2021\nNet earnings (loss)\n$\n97,147\n$\n(21,998)\n$\n90,949\nOther comprehensive income:\nUnrealized gains (losses) on investments\n477\n(713)\n(217)\nApplicable income taxes\n(100)\n158\n50\nForeign currency ",
+        "e to Berkshire Hathaway\nshareholders\n$\n96,223\n$\n(22,759) $\n89,937\nNet earnings (loss) per average equivalent Class A share\n$\n66,412\n$\n(15,494) $\n59,554\nNet earnings (loss) per average equivalent Class B share*\n$\n44.27\n$\n(10.33) $\n39.70\nAverage equivalent Class A shares outstanding\n1,448,880\n1,468,876\n1,510,180\nAverage equivalent Class B shares outstanding\n2,173,319,709\n2,203,313,642\n2,265,269,867\n* Net earnings per average equivalent Class B share outstanding are equal to one-fifteen-hundredth o",
+        ". . . . . . . . . . . . . . . . . . . .\n$37,350 \n$30,853 \nAt Berkshire\u2019s annual gathering on May 6, 2023, I presented the first quarter\u2019s results \nwhich had been released early that morning. I followed with a short summary of the outlook for \nthe full year: (1) most of our non-insurance businesses faced lower earnings in 2023; (2) that \ndecline would be cushioned by decent results at our two largest non-insurance businesses, BNSF \nand Berkshire Hathaway Energy (\u201cBHE\u201d) which, combined, had accoun"
+      ]
+    },
+    {
+      "id": "rw_unanswerable_ti_ceo",
+      "category": "unanswerable",
+      "answerable": false,
+      "split": "dev",
+      "retrieved": [
+        "ti_lm317_datasheet:naive:030:p[8]",
+        "berkshire_hathaway_2023_shareholder_letter:naive:013:p[3]",
+        "ti_lm317_datasheet:naive:011:p[4]",
+        "ti_lm317_datasheet:naive:012:p[4]"
+      ],
+      "user_input": "Who is the chief executive officer of Texas Instruments?",
+      "reference": "The documents do not contain this information; the correct answer is that it is unknown.",
+      "contexts": [
+        ".\nLM317\nSLVS044Z \u2013 SEPTEMBER 1997 \u2013 REVISED APRIL 2025\nwww.ti.com\n14\nSubmit Document Feedback\nCopyright \u00a9 2025 Texas Instruments Incorporated\nProduct Folder Links: LM317\n\n",
+        "are \npromulgated by a sober and credentialed Financial Accounting Standards Board (\u201cFASB\u201d), \nmandated by a dedicated and hard-working Securities and Exchange Commission (\u201cSEC\u201d) and \naudited by the world-class professionals at Deloitte & Touche (\u201cD&T\u201d). On page K-67, D&T pulls \nno punches: \u201cIn our opinion, the financial statements . . . . . present fairly, in all material respects \n(italics mine), the financial position of the Company . . . . . and the results of its operations . . . . . \nfor eac",
+        "any other conditions beyond those indicated under \nRecommended Operating Conditions. Exposure to absolute-maximum-rated conditions for extended periods may affect device \nreliability.\n(2)\nIf Military/Aerospace specified devices are required, please contact the Texas Instruments Sales Office/Distributors for availability and \nspecifications.\n6.2 ESD Ratings\nVALUE\nUNIT\nLegacy \nChip\nNew \nChip\nV(ESD)\nElectrostatic discharge\nHuman body model (HBM), per ANSI/ESDA/JEDEC JS-001(1)\n\u00b12500\n\u00b13000\nV\nCharged ",
+        "r ANSI/ESDA/JEDEC JS-001(1)\n\u00b12500\n\u00b13000\nV\nCharged device model (CDM), per JEDEC specification JESD22-\nC101(2)\n\u00b11000\nNA\n(1)\nJEDEC document JEP155 states that 500V HBM allows safe manufacturing with a standard ESD control process.\n(2)\nJEDEC document JEP157 states that 250V CDM allows safe manufacturing with a standard ESD control process.\n6.3 Recommended Operating Conditions\nMIN\nMAX\nUNIT\nVO\nOutput voltage\n1.25\n37\nV\nVI  \u2013 VO\nInput-to-output differential voltage\n3\n40\nV\nIO\nOutput current\n0.01\n1.5\nA\nT"
+      ]
+    },
+    {
+      "id": "rw_aapl_iphone_sales_2023",
+      "category": "table_exact",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:naive:000:p[1]",
+        "apple_2023_10k_statements:naive:002:p[1]",
+        "apple_2023_10k_statements:naive:001:p[1]",
+        "apple_2023_10k_statements:naive:003:p[1, 2]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "What were Apple's iPhone net sales in fiscal 2023?",
+      "reference": "Apple's iPhone net sales were $200,583 million in 2023.",
+      "contexts": [
+        "Products and Services Performance\nThe following table shows net sales by category for 2023, 2022 and 2021 (dollars in millions):\n2023\nChange\n2022\nChange\n2021\nNet sales by category:\niPhone (1)\n$ \n200,583 \n (2) % $ \n205,489 \n 7 % $ \n191,973 \nMac (1)\n \n29,357 \n (27) % \n40,177 \n 14 % \n35,190 \niPad (1)\n \n28,300 \n (3) % \n29,292 \n (8) % \n31,862 \nWearables, Home and Accessories (1)\n \n39,845 \n (3) % \n41,241 \n 7 % \n38,367 \nServices (2)\n \n85,200 \n 9 % \n78,129 \n 14 % \n68,425 \nTotal net sales\n$ \n383,285 \n (3",
+        "red to 2022 due to lower net sales of non-Pro iPhone models, \npartially offset by higher net sales of Pro iPhone models.\nMac\nMac net sales decreased 27% or $10.8 billion during 2023 compared to 2022 due primarily to lower net sales of laptops.\niPad\niPad net sales decreased 3% or $1.0 billion during 2023 compared to 2022 due primarily to lower net sales of iPad mini and iPad \nAir, partially offset by the combined net sales of iPad 9th and 10th generation.\nWearables, Home and Accessories\nWearables",
+        "29 \n 14 % \n68,425 \nTotal net sales\n$ \n383,285 \n (3) % $ \n394,328 \n 8 % $ \n365,817 \n(1)\nProducts net sales include amortization of the deferred value of unspecified software upgrade rights, which are bundled in \nthe sales price of the respective product.\n(2)\nServices net sales include amortization of the deferred value of services bundled in the sales price of certain products.\niPhone\niPhone net sales decreased 2% or $4.9 billion during 2023 compared to 2022 due to lower net sales of non-Pro iPho",
+        "eration.\nWearables, Home and Accessories\nWearables, Home and Accessories net sales decreased 3% or $1.4 billion during 2023 compared to 2022 due primarily to lower \nnet sales of Wearables and Accessories.\nServices\nServices net sales increased 9% or $7.1 billion during 2023 compared to 2022 due to higher net sales across all lines of \nbusiness.\nApple Inc. | 2023 Form 10-K | 22\n\nApple Inc.\nCONSOLIDATED STATEMENTS OF OPERATIONS\n(In millions, except number of shares, which are reflected in thousands"
+      ]
+    },
+    {
+      "id": "rw_aapl_mac_change_2023",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:naive:002:p[1]",
+        "apple_2023_10k_statements:naive:000:p[1]",
+        "apple_2023_10k_statements:naive:003:p[1, 2]",
+        "apple_2023_10k_statements:naive:001:p[1]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "By what percentage did Apple's Mac net sales change in fiscal 2023 compared to 2022?",
+      "reference": "Mac net sales decreased 27% in 2023 compared to 2022.",
+      "contexts": [
+        "red to 2022 due to lower net sales of non-Pro iPhone models, \npartially offset by higher net sales of Pro iPhone models.\nMac\nMac net sales decreased 27% or $10.8 billion during 2023 compared to 2022 due primarily to lower net sales of laptops.\niPad\niPad net sales decreased 3% or $1.0 billion during 2023 compared to 2022 due primarily to lower net sales of iPad mini and iPad \nAir, partially offset by the combined net sales of iPad 9th and 10th generation.\nWearables, Home and Accessories\nWearables",
+        "Products and Services Performance\nThe following table shows net sales by category for 2023, 2022 and 2021 (dollars in millions):\n2023\nChange\n2022\nChange\n2021\nNet sales by category:\niPhone (1)\n$ \n200,583 \n (2) % $ \n205,489 \n 7 % $ \n191,973 \nMac (1)\n \n29,357 \n (27) % \n40,177 \n 14 % \n35,190 \niPad (1)\n \n28,300 \n (3) % \n29,292 \n (8) % \n31,862 \nWearables, Home and Accessories (1)\n \n39,845 \n (3) % \n41,241 \n 7 % \n38,367 \nServices (2)\n \n85,200 \n 9 % \n78,129 \n 14 % \n68,425 \nTotal net sales\n$ \n383,285 \n (3",
+        "eration.\nWearables, Home and Accessories\nWearables, Home and Accessories net sales decreased 3% or $1.4 billion during 2023 compared to 2022 due primarily to lower \nnet sales of Wearables and Accessories.\nServices\nServices net sales increased 9% or $7.1 billion during 2023 compared to 2022 due to higher net sales across all lines of \nbusiness.\nApple Inc. | 2023 Form 10-K | 22\n\nApple Inc.\nCONSOLIDATED STATEMENTS OF OPERATIONS\n(In millions, except number of shares, which are reflected in thousands",
+        "29 \n 14 % \n68,425 \nTotal net sales\n$ \n383,285 \n (3) % $ \n394,328 \n 8 % $ \n365,817 \n(1)\nProducts net sales include amortization of the deferred value of unspecified software upgrade rights, which are bundled in \nthe sales price of the respective product.\n(2)\nServices net sales include amortization of the deferred value of services bundled in the sales price of certain products.\niPhone\niPhone net sales decreased 2% or $4.9 billion during 2023 compared to 2022 due to lower net sales of non-Pro iPho"
+      ]
+    },
+    {
+      "id": "rw_aapl_operating_income_2023",
+      "category": "table_exact",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:naive:016:p[4]",
+        "apple_2023_10k_statements:naive:006:p[2, 3]",
+        "apple_2023_10k_statements:naive:010:p[3, 4]",
+        "apple_2023_10k_statements:naive:000:p[1]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.5,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "114,301"
+      ],
+      "user_input": "What was Apple's operating income in fiscal 2023?",
+      "reference": "Apple's operating income was $114,301 million in fiscal 2023.",
+      "contexts": [
+        "5 \n$ \n2,687 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 32\n\n",
+        "1 \n \n19,300 \n \n14,527 \nNet income\n$ \n96,995 \n$ \n99,803 \n$ \n94,680 \nEarnings per share:\nBasic\n$ \n6.16 \n$ \n6.15 \n$ \n5.67 \nDiluted\n$ \n6.13 \n$ \n6.11 \n$ \n5.61 \nShares used in computing earnings per share:\nBasic\n \n15,744,231 \n \n16,215,963 \n \n16,701,272 \nDiluted\n \n15,812,547 \n \n16,325,819 \n \n16,864,919 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 28\n\nApple Inc.\nCONSOLIDATED BALANCE SHEETS\n(In millions, except number of shares, which are reflected in thousa",
+        "ued and outstanding, respectively\n \n73,812 \n \n64,849 \nAccumulated deficit\n \n(214)  \n(3,068) \nAccumulated other comprehensive loss\n \n(11,452)  \n(11,109) \nTotal shareholders\u2019 equity\n \n62,146 \n \n50,672 \nTotal liabilities and shareholders\u2019 equity\n$ \n352,583 \n$ \n352,755 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 30\n\nApple Inc.\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(In millions)\nYears ended\nSeptember 30,\n2023\nSeptember 24,\n2022\nSeptember 25,\n2021\nCash, ",
+        "Products and Services Performance\nThe following table shows net sales by category for 2023, 2022 and 2021 (dollars in millions):\n2023\nChange\n2022\nChange\n2021\nNet sales by category:\niPhone (1)\n$ \n200,583 \n (2) % $ \n205,489 \n 7 % $ \n191,973 \nMac (1)\n \n29,357 \n (27) % \n40,177 \n 14 % \n35,190 \niPad (1)\n \n28,300 \n (3) % \n29,292 \n (8) % \n31,862 \nWearables, Home and Accessories (1)\n \n39,845 \n (3) % \n41,241 \n 7 % \n38,367 \nServices (2)\n \n85,200 \n 9 % \n78,129 \n 14 % \n68,425 \nTotal net sales\n$ \n383,285 \n (3"
+      ]
+    },
+    {
+      "id": "rw_aapl_other_income_2023",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:naive:016:p[4]",
+        "apple_2023_10k_statements:naive:006:p[2, 3]",
+        "apple_2023_10k_statements:naive:000:p[1]",
+        "apple_2023_10k_statements:naive:002:p[1]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.5,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "565"
+      ],
+      "user_input": "What was Apple's other income/(expense), net in fiscal 2023?",
+      "reference": "Apple's other income/(expense), net was $(565) million in 2023, a net expense.",
+      "contexts": [
+        "5 \n$ \n2,687 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 32\n\n",
+        "1 \n \n19,300 \n \n14,527 \nNet income\n$ \n96,995 \n$ \n99,803 \n$ \n94,680 \nEarnings per share:\nBasic\n$ \n6.16 \n$ \n6.15 \n$ \n5.67 \nDiluted\n$ \n6.13 \n$ \n6.11 \n$ \n5.61 \nShares used in computing earnings per share:\nBasic\n \n15,744,231 \n \n16,215,963 \n \n16,701,272 \nDiluted\n \n15,812,547 \n \n16,325,819 \n \n16,864,919 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 28\n\nApple Inc.\nCONSOLIDATED BALANCE SHEETS\n(In millions, except number of shares, which are reflected in thousa",
+        "Products and Services Performance\nThe following table shows net sales by category for 2023, 2022 and 2021 (dollars in millions):\n2023\nChange\n2022\nChange\n2021\nNet sales by category:\niPhone (1)\n$ \n200,583 \n (2) % $ \n205,489 \n 7 % $ \n191,973 \nMac (1)\n \n29,357 \n (27) % \n40,177 \n 14 % \n35,190 \niPad (1)\n \n28,300 \n (3) % \n29,292 \n (8) % \n31,862 \nWearables, Home and Accessories (1)\n \n39,845 \n (3) % \n41,241 \n 7 % \n38,367 \nServices (2)\n \n85,200 \n 9 % \n78,129 \n 14 % \n68,425 \nTotal net sales\n$ \n383,285 \n (3",
+        "red to 2022 due to lower net sales of non-Pro iPhone models, \npartially offset by higher net sales of Pro iPhone models.\nMac\nMac net sales decreased 27% or $10.8 billion during 2023 compared to 2022 due primarily to lower net sales of laptops.\niPad\niPad net sales decreased 3% or $1.0 billion during 2023 compared to 2022 due primarily to lower net sales of iPad mini and iPad \nAir, partially offset by the combined net sales of iPad 9th and 10th generation.\nWearables, Home and Accessories\nWearables"
+      ]
+    },
+    {
+      "id": "rw_aapl_diluted_eps_2022",
+      "category": "table_multicolumn",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:naive:006:p[2, 3]",
+        "apple_2023_10k_statements:naive:016:p[4]",
+        "apple_2023_10k_statements:naive:010:p[3, 4]",
+        "apple_2023_10k_statements:naive:002:p[1]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "What was Apple's diluted earnings per share in fiscal 2022?",
+      "reference": "Apple's diluted earnings per share were $6.11 in fiscal 2022.",
+      "contexts": [
+        "1 \n \n19,300 \n \n14,527 \nNet income\n$ \n96,995 \n$ \n99,803 \n$ \n94,680 \nEarnings per share:\nBasic\n$ \n6.16 \n$ \n6.15 \n$ \n5.67 \nDiluted\n$ \n6.13 \n$ \n6.11 \n$ \n5.61 \nShares used in computing earnings per share:\nBasic\n \n15,744,231 \n \n16,215,963 \n \n16,701,272 \nDiluted\n \n15,812,547 \n \n16,325,819 \n \n16,864,919 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 28\n\nApple Inc.\nCONSOLIDATED BALANCE SHEETS\n(In millions, except number of shares, which are reflected in thousa",
+        "5 \n$ \n2,687 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 32\n\n",
+        "ued and outstanding, respectively\n \n73,812 \n \n64,849 \nAccumulated deficit\n \n(214)  \n(3,068) \nAccumulated other comprehensive loss\n \n(11,452)  \n(11,109) \nTotal shareholders\u2019 equity\n \n62,146 \n \n50,672 \nTotal liabilities and shareholders\u2019 equity\n$ \n352,583 \n$ \n352,755 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 30\n\nApple Inc.\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(In millions)\nYears ended\nSeptember 30,\n2023\nSeptember 24,\n2022\nSeptember 25,\n2021\nCash, ",
+        "red to 2022 due to lower net sales of non-Pro iPhone models, \npartially offset by higher net sales of Pro iPhone models.\nMac\nMac net sales decreased 27% or $10.8 billion during 2023 compared to 2022 due primarily to lower net sales of laptops.\niPad\niPad net sales decreased 3% or $1.0 billion during 2023 compared to 2022 due primarily to lower net sales of iPad mini and iPad \nAir, partially offset by the combined net sales of iPad 9th and 10th generation.\nWearables, Home and Accessories\nWearables"
+      ]
+    },
+    {
+      "id": "rw_aapl_accumulated_deficit_2023",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:naive:010:p[3, 4]",
+        "apple_2023_10k_statements:naive:016:p[4]",
+        "apple_2023_10k_statements:naive:002:p[1]",
+        "apple_2023_10k_statements:naive:006:p[2, 3]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "user_input": "What was Apple's accumulated deficit as of September 30, 2023?",
+      "reference": "Apple's accumulated deficit was $(214) million as of September 30, 2023.",
+      "contexts": [
+        "ued and outstanding, respectively\n \n73,812 \n \n64,849 \nAccumulated deficit\n \n(214)  \n(3,068) \nAccumulated other comprehensive loss\n \n(11,452)  \n(11,109) \nTotal shareholders\u2019 equity\n \n62,146 \n \n50,672 \nTotal liabilities and shareholders\u2019 equity\n$ \n352,583 \n$ \n352,755 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 30\n\nApple Inc.\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(In millions)\nYears ended\nSeptember 30,\n2023\nSeptember 24,\n2022\nSeptember 25,\n2021\nCash, ",
+        "5 \n$ \n2,687 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 32\n\n",
+        "red to 2022 due to lower net sales of non-Pro iPhone models, \npartially offset by higher net sales of Pro iPhone models.\nMac\nMac net sales decreased 27% or $10.8 billion during 2023 compared to 2022 due primarily to lower net sales of laptops.\niPad\niPad net sales decreased 3% or $1.0 billion during 2023 compared to 2022 due primarily to lower net sales of iPad mini and iPad \nAir, partially offset by the combined net sales of iPad 9th and 10th generation.\nWearables, Home and Accessories\nWearables",
+        "1 \n \n19,300 \n \n14,527 \nNet income\n$ \n96,995 \n$ \n99,803 \n$ \n94,680 \nEarnings per share:\nBasic\n$ \n6.16 \n$ \n6.15 \n$ \n5.67 \nDiluted\n$ \n6.13 \n$ \n6.11 \n$ \n5.61 \nShares used in computing earnings per share:\nBasic\n \n15,744,231 \n \n16,215,963 \n \n16,701,272 \nDiluted\n \n15,812,547 \n \n16,325,819 \n \n16,864,919 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 28\n\nApple Inc.\nCONSOLIDATED BALANCE SHEETS\n(In millions, except number of shares, which are reflected in thousa"
+      ]
+    },
+    {
+      "id": "rw_aapl_total_liabilities_2022",
+      "category": "table_multicolumn",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:naive:010:p[3, 4]",
+        "apple_2023_10k_statements:naive:016:p[4]",
+        "apple_2023_10k_statements:naive:002:p[1]",
+        "berkshire_hathaway_2023_10k_statements:naive:002:p[1, 2]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "302,083"
+      ],
+      "user_input": "What were Apple's total liabilities as of September 24, 2022?",
+      "reference": "Apple's total liabilities were $302,083 million as of September 24, 2022.",
+      "contexts": [
+        "ued and outstanding, respectively\n \n73,812 \n \n64,849 \nAccumulated deficit\n \n(214)  \n(3,068) \nAccumulated other comprehensive loss\n \n(11,452)  \n(11,109) \nTotal shareholders\u2019 equity\n \n62,146 \n \n50,672 \nTotal liabilities and shareholders\u2019 equity\n$ \n352,583 \n$ \n352,755 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 30\n\nApple Inc.\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(In millions)\nYears ended\nSeptember 30,\n2023\nSeptember 24,\n2022\nSeptember 25,\n2021\nCash, ",
+        "5 \n$ \n2,687 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 32\n\n",
+        "red to 2022 due to lower net sales of non-Pro iPhone models, \npartially offset by higher net sales of Pro iPhone models.\nMac\nMac net sales decreased 27% or $10.8 billion during 2023 compared to 2022 due primarily to lower net sales of laptops.\niPad\niPad net sales decreased 3% or $1.0 billion during 2023 compared to 2022 due primarily to lower net sales of iPad mini and iPad \nAir, partially offset by the combined net sales of iPad 9th and 10th generation.\nWearables, Home and Accessories\nWearables",
+        "gulatory assets\n5,565\n5,062\nOther\n30,397\n22,190\n258,772\n222,463\n$\n1,069,978\n$\n948,465\n* Includes U.S. Treasury Bills with maturities of three months or less when purchased of $4.8 billion at December 31, 2023\nand $2.6 billion at December 31, 2022.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-71\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED BALANCE SHEETS\n(dollars in millions)\nDecember 31,\n2023\n2022\nLIABILITIES AND SHAREHOLDERS\u2019 EQUITY\nInsurance and Other:\nUnpaid losses "
+      ]
+    },
+    {
+      "id": "rw_aapl_buybacks_2023",
+      "category": "table_exact",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:naive:016:p[4]",
+        "apple_2023_10k_statements:naive:010:p[3, 4]",
+        "apple_2023_10k_statements:naive:006:p[2, 3]",
+        "berkshire_hathaway_2023_10k_statements:naive:002:p[1, 2]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "77,550"
+      ],
+      "user_input": "How much did Apple spend on repurchases of common stock in fiscal 2023?",
+      "reference": "Apple spent $77,550 million on repurchases of common stock in 2023, shown as (77,550) in financing activities.",
+      "contexts": [
+        "5 \n$ \n2,687 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 32\n\n",
+        "ued and outstanding, respectively\n \n73,812 \n \n64,849 \nAccumulated deficit\n \n(214)  \n(3,068) \nAccumulated other comprehensive loss\n \n(11,452)  \n(11,109) \nTotal shareholders\u2019 equity\n \n62,146 \n \n50,672 \nTotal liabilities and shareholders\u2019 equity\n$ \n352,583 \n$ \n352,755 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 30\n\nApple Inc.\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(In millions)\nYears ended\nSeptember 30,\n2023\nSeptember 24,\n2022\nSeptember 25,\n2021\nCash, ",
+        "1 \n \n19,300 \n \n14,527 \nNet income\n$ \n96,995 \n$ \n99,803 \n$ \n94,680 \nEarnings per share:\nBasic\n$ \n6.16 \n$ \n6.15 \n$ \n5.67 \nDiluted\n$ \n6.13 \n$ \n6.11 \n$ \n5.61 \nShares used in computing earnings per share:\nBasic\n \n15,744,231 \n \n16,215,963 \n \n16,701,272 \nDiluted\n \n15,812,547 \n \n16,325,819 \n \n16,864,919 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 28\n\nApple Inc.\nCONSOLIDATED BALANCE SHEETS\n(In millions, except number of shares, which are reflected in thousa",
+        "gulatory assets\n5,565\n5,062\nOther\n30,397\n22,190\n258,772\n222,463\n$\n1,069,978\n$\n948,465\n* Includes U.S. Treasury Bills with maturities of three months or less when purchased of $4.8 billion at December 31, 2023\nand $2.6 billion at December 31, 2022.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-71\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED BALANCE SHEETS\n(dollars in millions)\nDecember 31,\n2023\n2022\nLIABILITIES AND SHAREHOLDERS\u2019 EQUITY\nInsurance and Other:\nUnpaid losses "
+      ]
+    },
+    {
+      "id": "rw_aapl_investing_cash_2022",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:naive:016:p[4]",
+        "apple_2023_10k_statements:naive:010:p[3, 4]",
+        "apple_2023_10k_statements:naive:006:p[2, 3]",
+        "berkshire_hathaway_2023_10k_statements:naive:002:p[1, 2]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "22,354"
+      ],
+      "user_input": "What was Apple's cash generated by or used in investing activities in fiscal 2022?",
+      "reference": "Apple used $22,354 million of cash in investing activities in 2022, shown as (22,354).",
+      "contexts": [
+        "5 \n$ \n2,687 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 32\n\n",
+        "ued and outstanding, respectively\n \n73,812 \n \n64,849 \nAccumulated deficit\n \n(214)  \n(3,068) \nAccumulated other comprehensive loss\n \n(11,452)  \n(11,109) \nTotal shareholders\u2019 equity\n \n62,146 \n \n50,672 \nTotal liabilities and shareholders\u2019 equity\n$ \n352,583 \n$ \n352,755 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 30\n\nApple Inc.\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(In millions)\nYears ended\nSeptember 30,\n2023\nSeptember 24,\n2022\nSeptember 25,\n2021\nCash, ",
+        "1 \n \n19,300 \n \n14,527 \nNet income\n$ \n96,995 \n$ \n99,803 \n$ \n94,680 \nEarnings per share:\nBasic\n$ \n6.16 \n$ \n6.15 \n$ \n5.67 \nDiluted\n$ \n6.13 \n$ \n6.11 \n$ \n5.61 \nShares used in computing earnings per share:\nBasic\n \n15,744,231 \n \n16,215,963 \n \n16,701,272 \nDiluted\n \n15,812,547 \n \n16,325,819 \n \n16,864,919 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 28\n\nApple Inc.\nCONSOLIDATED BALANCE SHEETS\n(In millions, except number of shares, which are reflected in thousa",
+        "gulatory assets\n5,565\n5,062\nOther\n30,397\n22,190\n258,772\n222,463\n$\n1,069,978\n$\n948,465\n* Includes U.S. Treasury Bills with maturities of three months or less when purchased of $4.8 billion at December 31, 2023\nand $2.6 billion at December 31, 2022.\nSee accompanying Notes to Consolidated Financial Statements\n\nK-71\nBERKSHIRE HATHAWAY INC.\nand Subsidiaries\nCONSOLIDATED BALANCE SHEETS\n(dollars in millions)\nDecember 31,\n2023\n2022\nLIABILITIES AND SHAREHOLDERS\u2019 EQUITY\nInsurance and Other:\nUnpaid losses "
+      ]
+    },
+    {
+      "id": "rw_aapl_gross_margin_pct_2023",
+      "category": "derived",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:naive:001:p[1]",
+        "apple_2023_10k_statements:naive:000:p[1]",
+        "apple_2023_10k_statements:naive:006:p[2, 3]",
+        "apple_2023_10k_statements:naive:016:p[4]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.3333333333333333,
+      "fact_recall": 0.5,
+      "facts_missing": [
+        "169,148"
+      ],
+      "user_input": "What was Apple's gross margin as a percentage of total net sales in fiscal 2023?",
+      "reference": "Apple's gross margin was 44.1% of net sales in 2023 ($169,148 million / $383,285 million).",
+      "contexts": [
+        "29 \n 14 % \n68,425 \nTotal net sales\n$ \n383,285 \n (3) % $ \n394,328 \n 8 % $ \n365,817 \n(1)\nProducts net sales include amortization of the deferred value of unspecified software upgrade rights, which are bundled in \nthe sales price of the respective product.\n(2)\nServices net sales include amortization of the deferred value of services bundled in the sales price of certain products.\niPhone\niPhone net sales decreased 2% or $4.9 billion during 2023 compared to 2022 due to lower net sales of non-Pro iPho",
+        "Products and Services Performance\nThe following table shows net sales by category for 2023, 2022 and 2021 (dollars in millions):\n2023\nChange\n2022\nChange\n2021\nNet sales by category:\niPhone (1)\n$ \n200,583 \n (2) % $ \n205,489 \n 7 % $ \n191,973 \nMac (1)\n \n29,357 \n (27) % \n40,177 \n 14 % \n35,190 \niPad (1)\n \n28,300 \n (3) % \n29,292 \n (8) % \n31,862 \nWearables, Home and Accessories (1)\n \n39,845 \n (3) % \n41,241 \n 7 % \n38,367 \nServices (2)\n \n85,200 \n 9 % \n78,129 \n 14 % \n68,425 \nTotal net sales\n$ \n383,285 \n (3",
+        "1 \n \n19,300 \n \n14,527 \nNet income\n$ \n96,995 \n$ \n99,803 \n$ \n94,680 \nEarnings per share:\nBasic\n$ \n6.16 \n$ \n6.15 \n$ \n5.67 \nDiluted\n$ \n6.13 \n$ \n6.11 \n$ \n5.61 \nShares used in computing earnings per share:\nBasic\n \n15,744,231 \n \n16,215,963 \n \n16,701,272 \nDiluted\n \n15,812,547 \n \n16,325,819 \n \n16,864,919 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 28\n\nApple Inc.\nCONSOLIDATED BALANCE SHEETS\n(In millions, except number of shares, which are reflected in thousa",
+        "5 \n$ \n2,687 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 32\n\n"
+      ]
+    },
+    {
+      "id": "rw_unanswerable_aapl_net_income_2020",
+      "category": "unanswerable",
+      "answerable": false,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:naive:006:p[2, 3]",
+        "apple_2023_10k_statements:naive:000:p[1]",
+        "apple_2023_10k_statements:naive:010:p[3, 4]",
+        "apple_2023_10k_statements:naive:016:p[4]"
+      ],
+      "user_input": "What was Apple's net income in fiscal 2020?",
+      "reference": "The documents do not contain this information; the correct answer is that it is unknown.",
+      "contexts": [
+        "1 \n \n19,300 \n \n14,527 \nNet income\n$ \n96,995 \n$ \n99,803 \n$ \n94,680 \nEarnings per share:\nBasic\n$ \n6.16 \n$ \n6.15 \n$ \n5.67 \nDiluted\n$ \n6.13 \n$ \n6.11 \n$ \n5.61 \nShares used in computing earnings per share:\nBasic\n \n15,744,231 \n \n16,215,963 \n \n16,701,272 \nDiluted\n \n15,812,547 \n \n16,325,819 \n \n16,864,919 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 28\n\nApple Inc.\nCONSOLIDATED BALANCE SHEETS\n(In millions, except number of shares, which are reflected in thousa",
+        "Products and Services Performance\nThe following table shows net sales by category for 2023, 2022 and 2021 (dollars in millions):\n2023\nChange\n2022\nChange\n2021\nNet sales by category:\niPhone (1)\n$ \n200,583 \n (2) % $ \n205,489 \n 7 % $ \n191,973 \nMac (1)\n \n29,357 \n (27) % \n40,177 \n 14 % \n35,190 \niPad (1)\n \n28,300 \n (3) % \n29,292 \n (8) % \n31,862 \nWearables, Home and Accessories (1)\n \n39,845 \n (3) % \n41,241 \n 7 % \n38,367 \nServices (2)\n \n85,200 \n 9 % \n78,129 \n 14 % \n68,425 \nTotal net sales\n$ \n383,285 \n (3",
+        "ued and outstanding, respectively\n \n73,812 \n \n64,849 \nAccumulated deficit\n \n(214)  \n(3,068) \nAccumulated other comprehensive loss\n \n(11,452)  \n(11,109) \nTotal shareholders\u2019 equity\n \n62,146 \n \n50,672 \nTotal liabilities and shareholders\u2019 equity\n$ \n352,583 \n$ \n352,755 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 30\n\nApple Inc.\nCONSOLIDATED STATEMENTS OF CASH FLOWS\n(In millions)\nYears ended\nSeptember 30,\n2023\nSeptember 24,\n2022\nSeptember 25,\n2021\nCash, ",
+        "5 \n$ \n2,687 \nSee accompanying Notes to Consolidated Financial Statements.\nApple Inc. | 2023 Form 10-K | 32\n\n"
+      ]
+    }
+  ]
+}

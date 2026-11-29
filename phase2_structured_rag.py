@@ -45,11 +45,11 @@ from rag_core import (
     stable_uuid,
 )
 
-INGESTION_VERSION = "2026-11-29.1"   # bump whenever parsing/chunking logic changes (invalidates caches)
+INGESTION_VERSION = "2026-11-29.2"   # bump whenever parsing/chunking logic changes (invalidates caches)
 
 HEADER_FOOTER_BAND = 50      # pt from the top/bottom edge where running headers/footers live
 LEVEL1_SIZE_RATIO = 1.15     # bold block >= 1.15 x body font size -> level-1 heading
-UNITS_RE = re.compile(r"\bin (?:millions|thousands|billions)\b", re.IGNORECASE)
+UNITS_RE = re.compile(r"\bin (?:\$\s*|US\$\s*)?(?:millions|thousands|billions)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -148,25 +148,203 @@ def table_title(page: pymupdf.Page, table_bbox: pymupdf.Rect) -> str:
     return best
 
 
+# --- Real-PDF table repairs (found on the real-world corpus, data/real_world/SOURCES.json) ---------
+# PyMuPDF's cell grid is reliable for ruled tables but real filings break it in three ways:
+#   1. Fragment columns: "$", "83,403" and ")" get their own grid columns, so "(67,899)" is split
+#      into "(67,899" + ")" and would read as a POSITIVE number.            (Berkshire 10-K)
+#   2. Merged cells: one cell spans several header columns, so "-0.3 40" lands in MIN and MAX is
+#      empty, or a borderless table collapses 42 rows into one row of 42-line cells.
+#                                                     (TI LM317 datasheet, Berkshire letter)
+#   3. Dot leaders ("Railroad . . . . . .") stay in the row label.
+# Body cells are therefore rebuilt from WORD coordinates (each word goes to the grid column under
+# its centre), visually stacked sub-rows are split apart, and fragment columns are merged.
+_DIGIT_START = re.compile(r"^[\s$€£(−–+±-]*\d")
+_PURE_NUMBER = re.compile(r"^[$€£]?\s*[(−–-]?\s*[$€£]?\d[\d,]*(?:\.\d+)?\s*\)?\s*%?$|^[—–-]$")
+_FRAGMENT_RIGHT = {")", "%", ")%"}            # belongs to the value on its LEFT
+_FRAGMENT_LEFT = {"$", "€", "£", "(", "$("}   # belongs to the value on its RIGHT
+_DOT_LEADER = re.compile(r"(?:\s*\.){3,}\s*$")
+_UNITS_CAPTION = re.compile(r"\((?:[a-z.$ ]*\s)?in\s+[^)\d]{0,20}?(?:millions|thousands|billions)[^)\d]*\)",
+                            re.IGNORECASE)
+LINE_TOLERANCE = 3.0                          # pt: words whose centres are this close share a line
+
+
+def _strip_leader(label: str) -> str:
+    return _DOT_LEADER.sub("", label).strip()
+
+
+def _column_ranges(table) -> list[tuple[float, float]]:
+    """x-range of every grid column, from the cells PyMuPDF did find (spanned cells are None)."""
+    n = table.col_count
+    starts = []
+    for j in range(n):
+        xs = [r.cells[j][0] for r in table.rows if j < len(r.cells) and r.cells[j]]
+        starts.append(min(xs) if xs else None)
+    for j in range(n):                                    # a column with no cell of its own
+        if starts[j] is None:
+            starts[j] = starts[j - 1] if j else table.bbox[0]
+    ends = starts[1:] + [table.bbox[2]]
+    return list(zip(starts, ends))
+
+
+def _lines(words: list[tuple]) -> list[tuple[float, str]]:
+    """Group words (x0, y0, x1, y1, text) into visual lines: [(y_centre, text)] top to bottom."""
+    out: list[list] = []
+    for w in sorted(words, key=lambda w: ((w[1] + w[3]) / 2, w[0])):
+        yc = (w[1] + w[3]) / 2
+        if out and abs(out[-1][0] - yc) <= LINE_TOLERANCE:
+            out[-1][1].append(w)
+        else:
+            out.append([yc, [w]])
+    return [(yc, " ".join(x[4] for x in sorted(ws, key=lambda x: x[0]))) for yc, ws in out]
+
+
+def _body_cells(page: pymupdf.Page, table, r_idx: int, cols) -> list[list[tuple[float, str]]]:
+    """Per grid column, the visual lines of words whose centre falls in this row and column.
+
+    Label column: the words inside this row's OWN first cell. A label cell spanning several rows
+    ("Reference voltage" over two test conditions) belongs to the row where it starts; rows whose
+    first cell is spanned (None) get no label and inherit it later (see `parse_table`).
+    Value columns: a band from this row's top to the next row's top, across the whole table
+    width, so each word lands in exactly one row even when cells span rows.
+    """
+    row = table.rows[r_idx]
+    tx0, _, tx1, _ = table.bbox
+    y0, y1 = row.bbox[1], row.bbox[3]
+    if r_idx + 1 < len(table.rows):
+        y1 = max(y0, min(y1, table.rows[r_idx + 1].bbox[1]))
+    label_rect = pymupdf.Rect(row.cells[0]) if row.cells and row.cells[0] else None
+    words = page.get_text("words", clip=pymupdf.Rect(tx0, y0, tx1, max(y1, label_rect.y1 if label_rect else y1)))
+    cells: list[list] = [[] for _ in cols]
+    for w in words:
+        xc, yc = (w[0] + w[2]) / 2, (w[1] + w[3]) / 2
+        j = next((k for k, (a, b) in enumerate(cols) if a <= xc < b), len(cols) - 1)
+        if j == 0:
+            if label_rect is not None and label_rect.contains(pymupdf.Point(xc, yc)):
+                cells[0].append(w)
+        elif y0 <= yc < y1 or (r_idx + 1 == len(table.rows) and yc <= y1):
+            cells[j].append(w)
+    return [_lines(c) for c in cells]
+
+
+def _split_stacked(cells: list[list[tuple[float, str]]]) -> list[list[str]]:
+    """A row whose label has N > 1 lines and whose every non-empty value cell has the same N lines
+    at the same heights is N visually stacked rows (a borderless table PyMuPDF collapsed)."""
+    label, values = cells[0], [c for c in cells[1:] if c]
+    n = len(label)
+    if n > 1 and values and all(len(c) == n for c in values) and all(
+            abs(c[i][0] - label[i][0]) <= LINE_TOLERANCE for c in values for i in range(n)):
+        return [[c[i][1] if c else "" for c in cells] for i in range(n)]
+    return [[" ".join(t for _, t in c) for c in cells]]
+
+
+def _merge_fragments(values: list[str]) -> list[str]:
+    """'$' joins the value on its right, ')' and '%' the value on its left: '(67,899' + ')' -> '(67,899)'."""
+    v = [re.sub(r"([$€£])\s+(?=[\d(])", r"\1", x) for x in values]     # "$ (30)" -> "$(30)"
+    for j, x in enumerate(v):
+        if x in _FRAGMENT_RIGHT:
+            k = next((i for i in range(j - 1, -1, -1) if v[i]), None)
+            if k is not None:
+                v[k], v[j] = v[k] + x, ""
+    for j in range(len(v) - 1, -1, -1):
+        if v[j] in _FRAGMENT_LEFT:
+            k = next((i for i in range(j + 1, len(v)) if v[i]), None)
+            if k is not None:
+                v[k], v[j] = v[j] + v[k], ""
+    return v
+
+
+def _header_rows(grid: list[list[str]]) -> int:
+    """Number of leading header rows.
+
+    A header row has an empty first cell (synthetic/10-K style: blank corner over the year columns),
+    or text values that do not start with a number ("PARAMETER | MIN | TYP | MAX").
+    Trailing value-less rows ("ASSETS", "Revenues:") belong to the body as group rows.
+    """
+    def header_like(r: list[str]) -> bool:
+        vals = [v for v in r[1:] if v]
+        return not r[0] or not vals or (len(vals) >= 2 and not any(_DIGIT_START.match(v) for v in vals))
+
+    n = 0
+    while n < len(grid) and header_like(grid[n]):
+        n += 1
+    while n and grid[n - 1][0] and not any(grid[n - 1][1:]):
+        n -= 1
+    if n >= len(grid) or not any(sum(bool(v) for v in r[1:]) >= 2 or not r[0] for r in grid[:n]):
+        n = 0                                       # text-only table: fall back to blank-corner rule
+        while n < len(grid) and not grid[n][0]:
+            n += 1
+    return n
+
+
+def _dedupe_parts(parts: list[str]) -> str:
+    """Join header pieces, dropping any piece contained in another ('December 31,' in 'December 31, 2023')."""
+    uniq = list(dict.fromkeys(p for p in parts if p))
+    return " ".join(p for p in uniq if not any(p != q and p in q for q in uniq))
+
+
 def parse_table(page: pymupdf.Page, table) -> dict:
     """Turn a PyMuPDF table into {columns, rows}; each row keeps its hierarchical label path.
 
-    Leading rows with an empty first cell are (possibly multi-line) column headers.
+    Header rows: see `_header_rows`. A header row with a single value spans every column
+    ("Year Ended December 31,"); a row with several values names columns one by one.
+    Body rows are rebuilt from word coordinates (see the note above `_strip_leader`).
     Rows with a label but no values ("Current assets:") open a group; "Total ..." closes it.
+    An unlabelled all-numeric row is a subtotal; an unlabelled row with text values continues
+    the label above it (a vertically merged cell, e.g. one parameter over several conditions).
     """
     grid = [[cell_text(page, c) for c in r.cells] for r in table.rows]
-    n_header = 0
-    while n_header < len(grid) and not grid[n_header][0]:
-        n_header += 1
-    super_header = " ".join(v for r in grid[:max(n_header - 1, 0)] for v in r if v)
-    last_header = grid[n_header - 1][1:] if n_header else [f"Column {i}" for i in range(1, len(grid[0]))]
-    columns = [f"{super_header} {v}".strip() for v in last_header]
+    n_header = _header_rows(grid)
+    n_cols = len(grid[0]) - 1
+    # Units caption inside the header ("(in $ millions)"), read in visual line order: the cell
+    # grid can cut the caption in pieces across two header cells.
+    header_text = ""
+    if n_header:
+        hx0, hy0, hx1, _ = table.rows[0].bbox
+        hy1 = table.rows[n_header - 1].bbox[3]
+        header_text = " ".join(t for _, t in _lines(page.get_text("words", clip=pymupdf.Rect(hx0, hy0, hx1, hy1))))
+    caption = _UNITS_CAPTION.search(header_text)
+    units = caption.group(0).strip("()") if caption else ""
+    super_parts: list[str] = []
+    col_parts: list[list[str]] = [[] for _ in range(n_cols)]
+    label_header = " ".join(r[0] for r in grid[:n_header] if r[0])
+    for r in grid[:n_header]:
+        vals = r[1:]
+        if caption:                                 # "(in $ millions)" is units, not a column name
+            vals = [" ".join(w for w in v.split() if w not in caption.group(0).split()) for v in vals]
+        filled = [v for v in vals if v]
+        if len(filled) == 1:
+            super_parts.append(filled[0])
+        else:
+            for j, v in enumerate(vals):
+                if v:
+                    col_parts[j].append(v)
+    if not n_header:
+        col_parts = [[f"Column {i}"] for i in range(1, n_cols + 1)]
+
+    # Body: word-based cells, stacked rows split, fragments merged.
+    cols = _column_ranges(table)
+    body: list[tuple[list[str], list[float]]] = []
+    for r_idx in range(n_header, len(grid)):
+        bbox = list(table.rows[r_idx].bbox)
+        for cells in _split_stacked(_body_cells(page, table, r_idx, cols)):
+            body.append(([_strip_leader(cells[0])] + _merge_fragments(cells[1:]), bbox))
+
+    # Drop value columns that are empty in every body row; their header joins the nearest kept
+    # column to the right (the "$" column sits left of its value), else to the left.
+    keep = [j for j in range(n_cols) if any(r[1 + j] for r, _ in body)] or list(range(n_cols))
+    owner = {j: next((k for k in keep if k >= j), keep[-1]) for j in range(n_cols)}
+    columns = []
+    for k in keep:
+        parts = [p for j in range(n_cols) if owner[j] == k for p in col_parts[j]]
+        columns.append(" ".join(x for x in (_dedupe_parts(super_parts), _dedupe_parts(parts)) if x))
 
     rows: list[dict] = []
     section = subsection = ""
-    for r_idx, row in enumerate(grid[n_header:], start=n_header):
-        label, values = row[0], row[1:]
-        bbox = list(table.rows[r_idx].bbox)
+    last_label = ""
+    for cells, bbox in body:
+        label, values = cells[0], [cells[1 + k] for k in keep]
+        if not label and not any(values):
+            continue                                # empty spacer row
         if not any(values):
             name = label.rstrip(":")
             if name.isupper():
@@ -176,11 +354,16 @@ def parse_table(page: pymupdf.Page, table) -> dict:
             rows.append({"label": label, "path": [p for p in (section, subsection) if p], "values": [],
                          "group": True, "bbox": bbox})
             continue
+        if not label:
+            numeric = all(_PURE_NUMBER.match(v) for v in values if v)
+            label = "(subtotal)" if numeric else last_label
         path = [p for p in (section, subsection) if p]
         rows.append({"label": label, "path": path, "values": values, "group": False, "bbox": bbox})
-        if label.lower().startswith("total"):
+        if label != "(subtotal)":
+            last_label = label
+        if label.lower().startswith("total") or label == "(subtotal)":
             subsection = ""        # total rows close the active accounting subsection
-    return {"columns": columns, "rows": rows}
+    return {"columns": columns, "rows": rows, "units": units, "label_header": label_header}
 
 
 def extract_document(pdf_path: Path) -> Document:
@@ -243,7 +426,9 @@ def extract_document(pdf_path: Path) -> Document:
             "document_id": document_id,
             "source_filename": pdf_path.name,
             "document_version": file_version(pdf_path),
-            "document": label or document_id,
+            # No repeated running header (common in excerpts and datasheets): use the file name,
+            # humanized, so the document is still identifiable to BM25, the LLM and the cache guards.
+            "document": label or document_id.replace("_", " "),
             "page_count": len(md_pages),
             "layout": elements,
         },
@@ -259,12 +444,12 @@ def _md_cell(text: str) -> str:
     return text.replace("|", "\\|")
 
 
-def table_markdown(title: str, units: str, columns: list[str], rows: list[dict]) -> str:
+def table_markdown(title: str, units: str, columns: list[str], rows: list[dict], label_header: str = "") -> str:
     """Canonical Markdown table. Group rows ("Current assets:") are kept, bolded, with empty cells."""
     lines = [f"### {title}" if title else "### Table"]
     if units:
         lines.append(f"_Units: {units}_")
-    lines.append("| Line item | " + " | ".join(_md_cell(c) for c in columns) + " |")
+    lines.append(f"| {_md_cell(label_header) or 'Line item'} | " + " | ".join(_md_cell(c) for c in columns) + " |")
     lines.append("|---|" + "---:|" * len(columns))
     for r in rows:
         label = f"**{_md_cell(r['label'])}**" if r["group"] else _md_cell(r["label"])
@@ -311,7 +496,8 @@ def render_page_markdown(elems: list[dict]) -> str:
         elif e["kind"] == "paragraph":
             out.append(e["text"])
         else:
-            out.append(table_markdown(e["title"], "", e["columns"], e["rows"]))
+            out.append(table_markdown(e["title"], e.get("units", ""), e["columns"], e["rows"],
+                                      e.get("label_header", "")))
     return "\n\n".join(out)
 
 
@@ -517,7 +703,7 @@ class StructureAwareNodeParser(TransformComponent):
                                        for s in split_sentences(e["text"]))
             else:
                 section_path = [path[k] for k in sorted(path)]
-                tables.append((section_path, e, _units_for(e["title"], seen)))
+                tables.append((section_path, e, e.get("units") or _units_for(e["title"], seen)))
             seen.append(e)
 
         nodes: list[BaseNode] = []
@@ -559,8 +745,10 @@ class StructureAwareNodeParser(TransformComponent):
         t_no = 0
         for section_path, t, units in tables:
             title = t["title"]
-            # Continuation heuristic: an untitled table whose columns match the previous table's.
-            continued = prev_table is not None and not title and t["columns"] == prev_table["columns"]
+            # Continuation heuristic: a table on the NEXT page, untitled or with the same title, whose
+            # columns match the previous table's (e.g. a balance sheet's assets and liabilities pages).
+            continued = (prev_table is not None and t["columns"] == prev_table["columns"]
+                         and (not title or title == prev_table["title"]) and t["page"] == prev_table["page"] + 1)
             if continued:
                 title, units, table_id = prev_table["title"], prev_table["units"], prev_table["table_id"]
                 part_offset = prev_table["parts"]
@@ -569,7 +757,7 @@ class StructureAwareNodeParser(TransformComponent):
                 table_id = f"{base['document_id']}:p{t['page']}:table:{t_no:02d}"
                 part_offset = 0
             row_section = [p for p in section_path if p != title]
-            render = lambda rows: table_markdown(title, units, t["columns"], rows)
+            render = lambda rows: table_markdown(title, units, t["columns"], rows, t.get("label_header", ""))
             parts = split_table_rows(t["rows"], render, cfg.max_tokens)
             r_no = 0
             for k, part_rows in enumerate(parts, start=part_offset):
@@ -608,7 +796,7 @@ class StructureAwareNodeParser(TransformComponent):
                                                                 for c in children]
                 nodes += [parent, *children]
             prev_table = {"title": title, "units": units, "columns": t["columns"], "table_id": table_id,
-                          "parts": part_offset + len(parts)}
+                          "parts": part_offset + len(parts), "page": t["page"]}
         return nodes
 
 

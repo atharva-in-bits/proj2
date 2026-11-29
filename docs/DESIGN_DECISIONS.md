@@ -1,7 +1,7 @@
 # Design Decisions
 
 The structured reference for each major choice. `docs/DECISIONS.md` is the chronological log
-(D-000 … D-016) of how the project got here; this file is the "why it is like this now".
+(D-000 … D-017) of how the project got here; this file is the "why it is like this now".
 
 Format per decision: **Problem · How it works · Why · Alternatives · Trade-offs · Code**.
 
@@ -177,3 +177,72 @@ Format per decision: **Problem · How it works · Why · Alternatives · Trade-o
 - Every result file records date, commit (and whether the tree was dirty), platform, models and dataset
   size. Results from older code are archived in `results/legacy_47b7704/`, not mixed in.
 - **Code.** `phase6_benchmark.py`, `phase1_naive_rag.run_metadata`, `scripts/build_eval_dataset.py`.
+- **Real-world set (2026-11-29).** Genuine public PDFs with provenance (`data/real_world/SOURCES.json`),
+  ground truth read from the raw text layer, and an explicit split: *dev* documents were inspected while
+  fixing the parser, the *held_out* document (Apple 10-K) was first parsed after the parser was frozen.
+  Synthetic and real-world scores are reported in separate sections and never pooled.
+
+## 13. Table cells rebuilt from word coordinates (real-PDF repair)
+
+- **Problem.** On real filings PyMuPDF's cell grid is wrong in ways the synthetic corpus never showed:
+  `$`, `83,403` and `)` get separate grid columns (so `(67,899)` became `(67,899` and read as positive);
+  merged cells put MIN and MAX in one cell; a borderless table collapses 42 rows into one row of 42-line
+  cells; labels keep dot leaders.
+- **How.** Header rows keep the clipped cell text (spanning captions must stay whole). Body rows are
+  rebuilt from `get_text("words")`: each word goes to the grid column under its centre, the label comes
+  from the row's own first cell, and values come from a band that ends at the next row's top. A row whose
+  label and values have the same number of aligned visual lines is split into that many rows. Then `$`
+  joins the value on its right, `)` / `%` the value on its left, and value columns that are empty in every
+  row are dropped (their header text joins the neighbouring column).
+- **Why.** Words carry exact coordinates; cells are an inference that fails on borderless and merged
+  layouts. The repair is local to `parse_table`, so the rest of the parser is unchanged, and the synthetic
+  corpus extracts byte-identically (checked by diffing the Markdown of every synthetic PDF, old vs new).
+- **Alternatives.** `find_tables(strategy="text")`: tried on the Berkshire letter, it produced 26-56
+  columns out of dot leaders. A layout model (e.g. table-transformer): new dependency and GPU-scale
+  inference, rejected under "no new major technologies".
+- **Trade-offs.** Heuristics with known failures, documented in KNOWN_LIMITATIONS.md, including the
+  held-out Apple balance sheet, where table *detection* itself fails.
+- **Code.** `phase2_structured_rag._body_cells`, `_split_stacked`, `_merge_fragments`, `_header_rows`,
+  `parse_table`; tests in `tests/test_real_world_ingestion.py`.
+
+## 14. Financial-semantics cache guards
+
+- **Problem.** Measured with BGE on "What was Corvane Systems X in 2023?": operating vs net income 0.952,
+  revenue vs profit 0.964, gross vs net profit 0.975, all above the 0.94 threshold. A similarity-only cache
+  would return one metric's answer for the other.
+- **How.** The guard signature gained five exact-match fields: `metrics` (about 120 phrases mapped to
+  canonical concepts, longest phrase first, so "net income" is consumed before "income"), `polarity`
+  (highest/lowest, increase/decrease), `measure` (percent / change / per share / average), `periodicity`
+  and `currency`. Synonyms share a concept ("net earnings" = "net income", "sales" = "revenue"), so
+  paraphrases still hit.
+- **Why.** The failure is lexical, so the fix is lexical and inspectable. A guard mismatch only causes a
+  miss (extra latency), never a wrong answer.
+- **Alternatives.** Raising the threshold to 0.98: it would block these pairs, but also the real
+  paraphrases measured in the same run ("Tell me the 2023 net income ..." 0.952, revenue vs "sales" 0.909,
+  "net income" vs "net earnings" 0.979). True and false pairs overlap in similarity, so no threshold
+  separates them. A cross-encoder
+  equivalence check on every candidate hit: ~100 ms per check and still not exact on numbers.
+- **Trade-offs.** Vocabulary coverage limits both directions (KNOWN_LIMITATIONS.md).
+- **Code.** `phase4_rerank_cache._METRIC_SYNONYMS`, `metric_concepts`, `extract_guard_signature`; tests in
+  `tests/test_cache.py` (identical embeddings) and `tests/test_integration.py` (real BGE).
+
+## 15. Operand semantics for numeric and derived claims
+
+- **Problem.** "Net margin = 52,933 / 161,075 = 32.9%" passed: the arithmetic is right and both numbers
+  are in the cited evidence, but 52,933 is operating income. Signs were checked one way only (a positive
+  claim of a negative value passed), and a quote of `22,759` from the cell `$(22,759)` lost its brackets.
+- **How.** Table premises are widened to whole cells. Every number in a direct table claim and every
+  operand of a calculation is traced to the cited row and column where it occurs; the row's own label (no
+  group path, no "(loss)") must name a metric the claim names (a generic word such as "earnings" matches
+  its specific family; a derived metric such as "operating margin" admits its operands), the column year
+  must be a year the claim names (or the year before, for a change), and across documents the company must
+  be named. The sign is checked both ways, in the claim (a minus, brackets or a loss word) and in the
+  calculation (a unary minus). The currency named in the claim must match the evidence's.
+  A value that demonstrably means something else -> NUMERIC_MISMATCH; a value whose meaning cannot be
+  established (prose sentence with no metric word) -> UNSUPPORTED.
+- **Why.** These are exactly the errors a small NLI model misses, and they are cheap to check
+  deterministically from metadata the parser already records (`row_label`, `row_cells`).
+- **Trade-offs.** Correct claims phrased with words outside the vocabulary are rejected, which lowers
+  answer coverage; coverage is reported next to every verification metric for that reason.
+- **Code.** `phase5_grounded_citations.check_sign_and_currency`, `check_value_semantics`, `check_operands`,
+  `DERIVED_FROM`, `GENERIC_FAMILY`; tests in `tests/test_numeric_verification.py`.

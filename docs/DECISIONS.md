@@ -459,3 +459,59 @@ Full audit: `docs/COMPLIANCE.md`. Structured rationale: `docs/DESIGN_DECISIONS.m
 - The reranker raises page hit and MRR, but on fact recall it only *matches* hybrid, and only after a change to its input: feeding it the full metadata header (with the ~30-token units caption) gave 0.841. The lean passage (document + table/section + text) gave 0.884 and ~16% lower latency. **This choice was made after looking at eval v2.**
 - The reranker prefers fluent prose over pipe-formatted rows (seen on the corpus and on the test fixture). Recorded in KNOWN_LIMITATIONS.md.
 - End-to-end benchmark (with Gemini answers and RAGAS): see `docs/BENCHMARK.md`.
+
+## D-017 — Final stabilization: real PDFs, financial cache guards, operand semantics, fresh benchmark (2026-11-29)
+
+**1. Real-world validation corpus.** Four public PDFs with provenance in `data/real_world/SOURCES.json`
+(URL, publisher, SHA-256 of the original, excerpted pages): Berkshire Hathaway 2023 10-K statements,
+Berkshire 2023 shareholder letter, TI LM317 datasheet (dev split) and Apple FY2023 10-K statements
+(held-out split). The PDFs are not committed; `scripts/fetch_real_world_corpus.py` downloads, verifies and
+excerpts them byte-deterministically. `data/eval_real_world.json`: 34 questions, ground truth read from the
+raw text layer and re-checked by `tests/test_eval_real_world.py` (48 checks).
+
+**2. Extraction bugs reproduced on real PDFs and fixed** (`parse_table`, word-coordinate body cells):
+`$`/value/`)` fragment columns (signs were lost: `(67,899` read as +67,899), merged MIN/MAX cells,
+label-first header rows ("PARAMETER | MIN | TYP | MAX" became "Column 1..7"), borderless tables collapsed
+into one row of 42-line cells, dot leaders, units caption inside the header, unlabelled subtotal rows,
+row-spanning labels (fill-down used to put "RMS output noise" on ripple-rejection rows), multi-page
+continuation with a repeated title. The synthetic corpus extracts byte-identically (Markdown diff of all
+synthetic PDFs, old vs new code). `INGESTION_VERSION` 2026-11-29.2.
+Parser frozen before the held-out document was first parsed: `phase2_structured_rag.py` SHA-256
+`97c52cfbb37e7db3c0a385dfebb18f6a6359b5063fac8df4579893148b8d396b`. On Apple, the net-sales table and the
+statement of operations extract correctly; the balance sheet and cash-flow statement do **not**
+(`find_tables()` folds most rows into one header cell). Documented, deliberately not fixed.
+
+**3. Cache guards.** Measured BGE similarity: operating vs net income 0.952, revenue vs profit 0.964, gross vs
+net profit 0.975 (all above the 0.94 threshold). Added exact-match metric / polarity / measure /
+periodicity / currency guards with synonym concepts. Two real bugs found by the new tests: "EPS" was read
+as a ticker, and a sentence-final year ("in 2023.") was invisible to the year regex (the cache would have
+reused a 2023 answer for 2024). Both fixed.
+
+**4. Numeric verification.** Signs checked both ways (claim and calculation); quotes widened to whole cells
+so brackets survive; currency checked; numbers and calculation operands traced to the cited row (metric),
+column (year) and document (company). "Net margin = 52,933 / 161,075" with 52,933 = operating income is now
+rejected. A negative stated result (`= -4,900`) used to fail the arithmetic check; fixed.
+`PIPELINE_VERSION` grounded-v3.
+
+**5. Benchmark (all measured 2026-11-29, `docs/BENCHMARK.md`).**
+- Synthetic v3, all 5 phases with Gemini answers. p3 hybrid: answer accuracy 0.86, MRR 0.73; p5: citation
+  validity 1.00, unsupported-claim rate 0.03, coverage 0.82, correct abstention 1.00. The new checks
+  rejected no correct claim (the only rejected claim failed NLI).
+- Real-world, all 5 phases **retrieval-only**: the Gemini free tier's 500 requests/day limit was hit
+  during the real-world answer run (32 of 34 calls returned 429; that partial file is archived as
+  `results/archive_pre_stabilization/rw_p1_quota_exhausted.json`, not reported).
+- **Reranker.** Synthetic: MRR +0.068, 95% CI [-0.012, +0.161], answer accuracy +0.005, at +6.6 s P50.
+  Real-world: MRR **-0.118**, CI [-0.226, -0.032], 0 questions better, 5 worse, at +3.8 s P50. All five
+  losses ask for a table value. Investigated: truncation is **not** the cause. In three losses the
+  answering row was RRF rank 1 and its reranker pair is 49-97 tokens (well under the 512 limit); the
+  cross-encoder demoted it in favour of other rows or a prose paragraph, the same preference for fluent
+  text recorded in D-016. In the other two (held-out Apple balance sheet / cash flow) the answering text
+  sits in a mis-detected table blob that is not among the 20 candidates as a row at all. **Conclusion:
+  on these evals the cross-encoder does not justify its latency.** It stays in the pipeline (the brief
+  requires it); this is the main open performance finding.
+- Latency varies between runs on this laptop: p4 retrieval P50 was 3.5 s in the morning run and 6.6 s in
+  this one, same code path and hardware.
+- Cache layer (no LLM, FakeRedis fallback, labelled): cold P50 3,525 ms, warm P50 19 ms, warm hit rate 1.00.
+
+**Not measured (pending, needs quota or a server):** real-world answer metrics, RAGAS on both sets, the
+full-pipeline cold/warm cache run, and every real-Redis test. Commands are in `docs/COMPLIANCE.md`.

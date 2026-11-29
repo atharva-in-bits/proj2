@@ -1,0 +1,13 @@
+........................................................................ [ 29%]
+.........................................sssssss........................ [ 59%]
+........................................................................ [ 89%]
+.........................                                                [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_external.py:54: REDIS_URL not set
+SKIPPED [1] tests\test_external.py:66: REDIS_URL not set
+SKIPPED [1] tests\test_external.py:79: REDIS_URL not set
+SKIPPED [1] tests\test_external.py:90: REDIS_URL not set
+SKIPPED [1] tests\test_external.py:98: REDIS_URL not set
+SKIPPED [1] tests\test_external.py:27: REDIS_URL not set
+SKIPPED [1] tests\test_external.py:128: set RUN_LLM_TESTS=1 to call the real LLM
+234 passed, 7 skipped in 64.67s (0:01:04)

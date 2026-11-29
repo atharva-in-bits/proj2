@@ -1,0 +1,81 @@
+{
+  "description": "Real-world validation corpus: genuine, publicly available PDFs. Kept separate from the synthetic corpus in data/corpus/. The PDFs are NOT committed (third-party copyright); scripts/fetch_real_world_corpus.py downloads the originals, checks their SHA-256 and cuts the page excerpts listed here.",
+  "retrieved_on": "2026-11-29",
+  "documents": [
+    {
+      "document_id": "berkshire_hathaway_2023_10k_statements",
+      "title": "Berkshire Hathaway Inc. 2023 Annual Report (Form 10-K), Item 8 consolidated financial statements",
+      "publisher": "Berkshire Hathaway Inc.",
+      "kind": "financial_annual_report",
+      "source_url": "https://www.berkshirehathaway.com/2023ar/2023ar.pdf",
+      "original_sha256": "2132b85f9c472a6f0b141551adb08d93f88db28e6a3794e7e2b13ca3f8a57b5b",
+      "original_pages": 152,
+      "excerpt_pages": [
+        94,
+        95,
+        96,
+        97,
+        98,
+        99
+      ],
+      "excerpt_page_labels": "K-70 .. K-75",
+      "why": "Ruled financial statements; balance sheet split across two pages (assets / liabilities); negative values in accounting parentheses, e.g. 2022 investment losses (67,899); '$' in separate cells; '(dollars in millions)' captions; em-dash for zero; three year columns.",
+      "split": "dev"
+    },
+    {
+      "document_id": "berkshire_hathaway_2023_shareholder_letter",
+      "title": "Berkshire Hathaway Inc. 2023 Letter to Shareholders",
+      "publisher": "Berkshire Hathaway Inc.",
+      "kind": "financial_annual_report",
+      "source_url": "https://www.berkshirehathaway.com/letters/2023ltr.pdf",
+      "original_sha256": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd",
+      "original_pages": 16,
+      "excerpt_pages": "all",
+      "why": "Long-form prose with financial figures; borderless tables (operating earnings by segment, page 10; 1965-2023 performance table, page 16) drawn without ruling lines.",
+      "split": "dev"
+    },
+    {
+      "document_id": "ti_lm317_datasheet",
+      "title": "LM317 3-Pin Adjustable Regulator datasheet (SLVS044, Rev. Z)",
+      "publisher": "Texas Instruments",
+      "kind": "technical_documentation",
+      "source_url": "https://www.ti.com/lit/ds/symlink/lm317.pdf",
+      "original_sha256": "1646fb2e4f8cf8c2cbd93aaf22edad368571619ad062476deca8ee29f95c65d3",
+      "original_pages": 45,
+      "excerpt_pages": [
+        1,
+        4,
+        5,
+        6,
+        7,
+        8,
+        13,
+        14
+      ],
+      "why": "Technical tables with merged (spanning) header and parameter cells, multi-row conditions, units in their own column; exact identifiers (LM317, KCS, DCY, NDE, SOT-223, TO-220, VREF, IADJ).",
+      "split": "dev"
+    },
+    {
+      "document_id": "apple_2023_10k_statements",
+      "title": "Apple Inc. Form 10-K for the fiscal year ended September 30, 2023 (MD&A net sales table and consolidated statements)",
+      "publisher": "Apple Inc.",
+      "kind": "financial_annual_report",
+      "split": "held_out",
+      "source_url": "https://s2.q4cdn.com/470004039/files/doc_earnings/2023/q4/filing/_10-K-Q4-2023-As-Filed.pdf",
+      "original_sha256": "e36d41ed3a32874efba3e33dc89ef7e1329e32a26e91b453cb0e9b680288a783",
+      "original_pages": 80,
+      "excerpt_pages": [
+        25,
+        31,
+        33,
+        35
+      ],
+      "why": "HELD OUT: a different issuer and layout (no ruling lines, '$' and values in separate text runs, '(27) %' change columns). Questions were written from its raw text before LARP's parser was ever run on it."
+    }
+  ],
+  "notes": [
+    "TI's 'symlink' URL always serves the latest revision. If the SHA-256 no longer matches, the fetch script stops; ground truth in data/eval_real_world.json was verified against the hash above only.",
+    "Excerpt page numbers in the eval file refer to pages of the EXCERPT PDF (1-based), and each item also records the page of the original document.",
+    "Split 'dev' = documents inspected while fixing extraction bugs; 'held_out' = never inspected through the parser before the code was frozen (see data/eval_real_world.json)."
+  ]
+}

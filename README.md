@@ -61,7 +61,7 @@ Each phase is runnable on its own and adds one layer on top of the previous one.
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt          # pinned versions; Python 3.13 tested
+pip install -r requirements-lock.txt     # exact tested environment (or requirements.txt: direct pins only)
 copy .env.example .env                   # then set GEMINI_API_KEY
 python verify_setup.py
 ```
@@ -138,31 +138,47 @@ Status codes:
 ## Tests
 
 ```powershell
+python scripts/fetch_real_world_corpus.py   # once: real-world PDFs (otherwise their tests are skipped)
 python -m pytest -q                         # unit + integration (local models, in-memory Qdrant, FakeRedis)
 python -m pytest -q -m "not integration"    # fast unit tier only
-$env:REDIS_URL="redis://localhost:6379/15"; python -m pytest -q -m external     # real Redis
+$env:REDIS_URL="redis://localhost:6379/15"; python -m pytest -q -m external     # real Redis (only these touch a server)
 $env:RUN_LLM_TESTS="1"; python -m pytest -q -m external                         # real Gemini
 ```
 
+Last full run (2026-11-29): 234 passed, 7 skipped (the real-Redis and real-LLM tiers). The real-Redis
+tests have **not** been run against a server yet; see `docs/COMPLIANCE.md`.
+
 ## Benchmark
 
+Two separate eval sets, never pooled: `v3` (32 questions over 4 synthetic 10-Ks) and `rw` (34 questions
+over 4 public PDFs, split into dev and held-out; sources in `data/real_world/SOURCES.json`).
+
 ```powershell
-$env:BENCH_EVAL="v3"
-python phase6_benchmark.py --run --repeats 1     # answers for p1..p5 (Gemini)
-python phase6_benchmark.py --ragas               # RAGAS: faithfulness, context recall, answer relevancy
-python phase6_benchmark.py --cache-run           # cold vs warm latency with the semantic cache
-python phase6_benchmark.py                       # rebuild docs/BENCHMARK.md from saved results
+python phase6_benchmark.py --eval v3 --run --llm-delay 1   # answers for p1..p5 (Gemini)
+python phase6_benchmark.py --eval rw --run --llm-delay 1
+python phase6_benchmark.py --eval rw --run --retrieval-only  # retrieval metrics without an LLM
+python phase6_benchmark.py --eval v3 --ragas                 # RAGAS: faithfulness, context recall, answer relevancy
+python phase6_benchmark.py --eval v3 --cache-run             # cold vs warm latency with the semantic cache
+python phase6_benchmark.py                                   # rebuild docs/BENCHMARK.md from saved results
 ```
 
-Results: [docs/BENCHMARK.md](docs/BENCHMARK.md). Only measured values appear there. Results from the
-pre-LlamaIndex code are archived in `results/legacy_47b7704/`.
+Results: [docs/BENCHMARK.md](docs/BENCHMARK.md). Only measured values appear there; anything not measured
+is shown as `-` and explained in the provenance lines. Older results are archived in
+`results/legacy_47b7704/` and `results/archive_pre_stabilization/`.
+
+Headline (2026-11-29): hybrid BM25 + dense (p3) carries retrieval quality on both sets. The cross-encoder
+(p4) did not pay for its latency: +0.068 MRR on the synthetic set (95% CI includes 0) and -0.118 MRR on
+the real PDFs (CI excludes 0), at +3.8 to +6.6 s per query on CPU. RAGAS and the real-world answer
+metrics are pending (Gemini free-tier quota).
 
 ## Limitations (short)
 
 - No OCR.
-- Line-ruled tables only.
-- The corpus is synthetic.
-- The reranker is slow on CPU and prefers prose over table rows.
+- Tables come from PyMuPDF's detector, repaired at the word level; some real layouts (the held-out Apple
+  balance sheet) are still mis-detected.
+- Small eval sets; the real-world dev split was used while fixing the parser.
+- The reranker is slow on CPU and, on these evals, does not improve retrieval.
+- Cache guards and numeric checks are vocabulary-based.
 - NLI reduces, but does not eliminate, unsupported claims.
 - No authentication.
 

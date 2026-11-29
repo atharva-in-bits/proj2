@@ -144,7 +144,7 @@ class RerankedHybridIndex(HybridIndex):
 # --------------------------------------------------------------------------- #
 # Guard signature: what must match EXACTLY for two queries to share an answer
 # --------------------------------------------------------------------------- #
-_YEAR = re.compile(r"(?<![\d,.])(?:19|20)\d{2}(?![\d,.])")
+_YEAR = re.compile(r"(?<![\d,.])(?:19|20)\d{2}(?!\d|,\d|\.\d)")   # "in 2023." is a year; "2,023" / "20.23" are not
 _FISCAL_SHORT = re.compile(r"\bfy\s*'?(\d{2})(?!\d)", re.IGNORECASE)           # FY23 -> 2023
 _QUARTER = re.compile(r"\bq([1-4])\b|\b(first|second|third|fourth)\s+quarter\b", re.IGNORECASE)
 _CODE = re.compile(r"\b(?=[A-Za-z0-9._-]*\d)(?=[A-Za-z0-9._-]*[A-Za-z])[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+)+\b")
@@ -161,19 +161,111 @@ _NOT_ENTITIES = {"what", "which", "who", "whom", "whose", "when", "where", "why"
                  "fiscal", "year", "quarter"}
 
 
+# Financial meaning that embeddings blur. Measured with the BGE query embedder used here on
+# "What was Corvane Systems X in 2023?" pairs (tests/test_integration.py::
+# test_bge_similarity_alone_cannot_separate_incompatible_queries): operating vs net income 0.952,
+# revenue vs profit 0.964, gross vs net profit 0.975 -- all ABOVE the 0.94 threshold, so similarity
+# alone would serve the wrong answer. Increase vs decrease (0.930) and highest vs lowest (0.857)
+# fall below it on that phrasing, but only just; guards make the result independent of phrasing.
+# Each phrase maps to a canonical concept; synonyms share a concept so paraphrases still hit.
+# Matching is longest-phrase-first, so "net income" is consumed before "income".
+_METRIC_SYNONYMS: dict[str, str] = {
+    # income statement
+    "revenue": "revenue", "revenues": "revenue", "sales": "revenue", "net sales": "revenue",
+    "turnover": "revenue", "top line": "revenue", "total revenue": "revenue", "total revenues": "revenue",
+    "gross profit": "gross_profit", "gross margin": "gross_margin",
+    "operating income": "operating_income", "operating profit": "operating_income",
+    "income from operations": "operating_income", "operating earnings": "operating_income",
+    "operating loss": "operating_income",
+    "operating margin": "operating_margin", "operating expenses": "operating_expenses", "opex": "operating_expenses",
+    "net income": "net_income", "net earnings": "net_income", "net profit": "net_income", "bottom line": "net_income",
+    "net loss": "net_income", "net earnings (loss)": "net_income",
+    "net margin": "net_margin", "profit margin": "net_margin",
+    "pre-tax income": "pretax_income", "pretax income": "pretax_income", "income before taxes": "pretax_income",
+    "income before income taxes": "pretax_income", "earnings before income taxes": "pretax_income",
+    "ebitda": "ebitda", "ebit": "ebit",
+    "eps": "eps", "earnings per share": "eps", "diluted eps": "eps_diluted", "diluted earnings per share": "eps_diluted",
+    "cost of revenue": "cost_of_revenue", "cost of sales": "cost_of_revenue", "cost of goods sold": "cost_of_revenue",
+    "cogs": "cost_of_revenue",
+    "research and development": "rnd", "r&d": "rnd",
+    "income tax": "income_tax", "income taxes": "income_tax", "tax expense": "income_tax", "tax rate": "tax_rate",
+    "effective tax rate": "tax_rate", "interest expense": "interest_expense",
+    "depreciation": "depreciation", "amortization": "amortization",
+    # balance sheet / cash flow
+    "total assets": "total_assets", "assets": "assets", "total liabilities": "total_liabilities",
+    "liabilities": "liabilities", "shareholders' equity": "equity", "stockholders' equity": "equity",
+    "shareholders equity": "equity", "total equity": "equity", "equity": "equity", "book value": "equity",
+    "net worth": "equity",
+    "cash and cash equivalents": "cash", "cash": "cash", "debt": "debt", "long-term debt": "long_term_debt",
+    "borrowings": "debt", "inventory": "inventory", "inventories": "inventory", "goodwill": "goodwill",
+    "accounts receivable": "receivables", "receivables": "receivables", "accounts payable": "payables",
+    "retained earnings": "retained_earnings", "working capital": "working_capital",
+    "operating cash flow": "operating_cash_flow", "cash flow from operations": "operating_cash_flow",
+    "cash from operations": "operating_cash_flow", "free cash flow": "free_cash_flow", "cash flow": "cash_flow",
+    "capital expenditures": "capex", "capital expenditure": "capex", "capex": "capex",
+    "dividends": "dividends", "dividend": "dividends", "share repurchases": "buybacks", "buybacks": "buybacks",
+    "buyback": "buybacks", "repurchases": "buybacks",
+    # deliberately generic words: kept distinct from every specific metric above
+    "income": "income_generic", "profit": "profit_generic", "profits": "profit_generic",
+    "earnings": "earnings_generic", "margin": "margin_generic", "loss": "loss_generic", "losses": "loss_generic",
+    "expenses": "expenses_generic", "costs": "expenses_generic",
+}
+_METRIC_RE = re.compile(r"(?<![\w-])(?:" + "|".join(
+    re.escape(p) for p in sorted(_METRIC_SYNONYMS, key=len, reverse=True)) + r")(?![\w-])")
+# Direction words: "highest" vs "lowest", "increase" vs "decrease". Comparatives share the
+# superlative's polarity ("higher" ~ "highest").
+_POLARITY_WORDS: dict[str, str] = {
+    **dict.fromkeys(["highest", "largest", "biggest", "greatest", "maximum", "max", "most", "peak",
+                     "higher", "larger", "bigger", "greater", "more", "best", "strongest"], "max"),
+    **dict.fromkeys(["lowest", "smallest", "least", "minimum", "min", "fewest", "lower", "smaller",
+                     "fewer", "less", "worst", "weakest"], "min"),
+    **dict.fromkeys(["increase", "increased", "increases", "increasing", "grow", "grew", "grown", "growth",
+                     "rise", "rose", "risen", "rising", "gain", "gained", "improve", "improved",
+                     "improvement"], "up"),
+    **dict.fromkeys(["decrease", "decreased", "decreases", "decreasing", "decline", "declined", "declining",
+                     "fall", "fell", "fallen", "falling", "drop", "dropped", "reduce", "reduced", "reduction",
+                     "shrink", "shrank", "deteriorate", "deteriorated"], "down"),
+}
+def metric_concepts(text: str) -> set[str]:
+    """Canonical financial concepts named in `text` ("Net earnings (loss)" -> {"net_income"}).
+    Shared by the cache guards and the Phase 5 operand-semantics check."""
+    return {_METRIC_SYNONYMS[m] for m in _METRIC_RE.findall(text.lower().replace("’", "'"))}
+
+
+# Deliberately NOT listed: "up", "down", "top", "bottom" -- too often idiomatic ("make up", "top of
+# page"), and every extra word only lowers the hit rate.
+_POLARITY_RE = re.compile(r"\b(?:" + "|".join(sorted(map(re.escape, _POLARITY_WORDS), key=len, reverse=True)) + r")\b")
+# What KIND of number is asked for: a level, a change, a percentage/ratio.
+_MEASURE_WORDS = {"percent": "percent", "percentage": "percent", "%": "percent", "ratio": "ratio",
+                  "rate": "ratio", "per share": "per_share", "average": "average",
+                  "change": "change", "difference": "change"}
+_MEASURE_RE = re.compile(r"(?<!\w)(?:per share|percentage|percent|ratio|rate|average|change|difference|%)(?!\w)")
+_PERIODICITY = {"quarterly": "quarter", "quarter": "quarter", "annual": "annual", "annually": "annual",
+                "yearly": "annual", "full-year": "annual", "full year": "annual", "monthly": "month"}
+_PERIODICITY_RE = re.compile(r"\b(?:quarterly|quarter|annual|annually|yearly|full-year|full year|monthly)\b")
+_CURRENCY = {"$": "usd", "usd": "usd", "dollar": "usd", "dollars": "usd", "€": "eur", "eur": "eur",
+             "euro": "eur", "euros": "eur", "£": "gbp", "gbp": "gbp", "pound": "gbp", "pounds": "gbp",
+             "¥": "jpy", "yen": "jpy", "jpy": "jpy", "₹": "inr", "inr": "inr", "rupee": "inr", "rupees": "inr"}
+_CURRENCY_RE = re.compile(r"[$€£¥₹]|\b(?:usd|dollars?|eur|euros?|gbp|pounds?|yen|jpy|inr|rupees?)\b")
+
+
 def extract_guard_signature(query: str, known_entities: Iterable[str] = ()) -> dict[str, Any]:
     """Exact-match features of a query. Two queries may share a cache entry only if ALL match.
 
     Embeddings place "Apple FY2023 revenue" and "Apple FY2024 revenue" very close together,
-    so years, numbers, identifiers and entities are compared exactly instead.
-    A guard mismatch only ever causes a cache MISS, so being strict is the safe direction.
+    so years, numbers, identifiers and entities are compared exactly instead. The same holds for
+    financial meaning: metric (operating vs net income, revenue vs profit), direction (highest vs
+    lowest, increase vs decrease), measure (level vs percentage vs change), periodicity and currency.
+    A guard mismatch only ever causes a cache MISS, so being strict is the safe direction; the cost
+    is a lower hit rate for paraphrases that use words outside the synonym tables.
     """
     years = set(_YEAR.findall(query)) | {f"20{m}" for m in _FISCAL_SHORT.findall(query)}
     quarters = {q or _QUARTER_WORDS[w.lower()] for q, w in _QUARTER.findall(query)}
     codes = {c.lower() for c in _CODE.findall(query) + _UPPER_ID.findall(query)}
     numbers = {n.replace(",", "") for n in _NUMBER.findall(query)} - years
     numbers -= {d for c in codes for d in re.findall(r"\d+", c)}            # digits inside ids
-    tickers = set(_TICKER.findall(query))
+    # "EPS", "EBITDA", "USD" look like tickers but are metric/currency words, guarded below.
+    tickers = {t for t in _TICKER.findall(query) if t.lower() not in _METRIC_SYNONYMS and t.lower() not in _CURRENCY}
     words = query.split()
     entities = set()
     for i, w in enumerate(words):
@@ -184,10 +276,20 @@ def extract_guard_signature(query: str, known_entities: Iterable[str] = ()) -> d
                 entities.add(base)
     lowered = query.lower()
     entities |= {e.lower() for e in known_entities if re.search(rf"\b{re.escape(e.lower())}\b", lowered)}
+    plain = lowered.replace("’", "'")
+    metrics = {_METRIC_SYNONYMS[m] for m in _METRIC_RE.findall(plain)}
+    measure = {_MEASURE_WORDS[w] for w in _MEASURE_RE.findall(plain)}
+    if metrics & {"eps", "eps_diluted"}:
+        measure.add("per_share")                    # "EPS" == "earnings per share"
     return {
         "years": sorted(years), "quarters": sorted(quarters), "numbers": sorted(numbers),
         "codes": sorted(codes), "tickers": sorted(tickers), "entities": sorted(entities),
         "negated": bool(_NEGATION.search(query)),
+        "metrics": sorted(metrics),
+        "polarity": sorted({_POLARITY_WORDS[w] for w in _POLARITY_RE.findall(plain)}),
+        "measure": sorted(measure),
+        "periodicity": sorted({_PERIODICITY[w] for w in _PERIODICITY_RE.findall(plain)}),
+        "currency": sorted({_CURRENCY[c] for c in _CURRENCY_RE.findall(plain)}),
     }
 
 

@@ -61,6 +61,50 @@ def test_guards_block_lookalike_queries_even_with_identical_embeddings(cached, i
     assert c.lookup(incoming, unit(1, 0, 0), SCOPE) is None
 
 
+@pytest.mark.parametrize("cached, incoming", [
+    ("Which year had the highest revenue at Corvane?", "Which year had the lowest revenue at Corvane?"),
+    ("Which segment had the largest operating income?", "Which segment had the smallest operating income?"),
+    ("Did Corvane's operating income increase in 2023?", "Did Corvane's operating income decrease in 2023?"),
+    ("How much did Corvane's revenue grow in 2023?", "How much did Corvane's revenue decline in 2023?"),
+    ("What was Corvane's operating income in 2023?", "What was Corvane's net income in 2023?"),
+    ("What was Corvane's revenue in 2023?", "What was Corvane's profit in 2023?"),
+    ("What was Corvane's gross profit in 2023?", "What was Corvane's net profit in 2023?"),
+    ("What were Corvane's total assets in 2023?", "What were Corvane's total liabilities in 2023?"),
+    ("What was Corvane's operating cash flow in 2023?", "What was Corvane's free cash flow in 2023?"),
+    ("What was Corvane's EPS in 2023?", "What was Corvane's diluted EPS in 2023?"),
+    ("What was Corvane's operating income in 2023?", "What was Corvane's operating margin in 2023?"),
+    ("What was Corvane's revenue in 2023?", "What was Corvane's revenue change in 2023?"),
+    ("What was Corvane's revenue in 2023?", "What was Corvane's revenue growth percentage in 2023?"),
+    ("What was Corvane's quarterly revenue in 2023?", "What was Corvane's annual revenue in 2023?"),
+    ("What was Corvane's 2023 revenue in dollars?", "What was Corvane's 2023 revenue in euros?"),
+    ("What was Corvane's net income in 2023?", "What was Corvane's income tax in 2023?"),
+    # regression: a sentence-final year ("in 2023.") used to be invisible to the year guard
+    ("Tell me Corvane's revenue in 2023.", "Tell me Corvane's revenue in 2024."),
+])
+def test_financial_guards_block_incompatible_metrics_even_with_identical_embeddings(cached, incoming):
+    """Similarity is 1.0 here, so ONLY the guards can prevent the false hit."""
+    c = make_cache()
+    c.store(cached, unit(1, 0, 0), SCOPE, {"answer": "A"})
+    assert c.lookup(incoming, unit(1, 0, 0), SCOPE) is None
+
+
+@pytest.mark.parametrize("cached, incoming", [
+    ("What was Corvane Systems' net income in fiscal 2023?", "Tell me the 2023 net income for Corvane Systems"),
+    ("What was Corvane Systems' net income in 2023?", "What were Corvane Systems' net earnings in 2023?"),
+    ("What was Corvane's net income in 2023?", "What was Corvane's net profit in 2023?"),
+    ("What was Corvane's revenue in 2023?", "How much in sales did Corvane report in 2023?"),
+    ("What was Corvane's operating income in 2023?", "What was Corvane's operating profit for 2023?"),
+    ("Which year had the highest revenue at Corvane?", "In which year was Corvane's revenue the largest?"),
+    ("Did Corvane's revenue increase in 2023?", "Did Corvane's revenue grow in 2023?"),
+    ("What was Corvane's EPS in 2023?", "What were Corvane's earnings per share in 2023?"),
+])
+def test_financial_paraphrases_still_hit(cached, incoming):
+    """Synonyms map to one concept, so legitimate paraphrases keep identical guards."""
+    c = make_cache()
+    c.store(cached, unit(1, 0, 0), SCOPE, {"answer": "A"})
+    assert c.lookup(incoming, unit(1, 0.05, 0), SCOPE) is not None
+
+
 def test_guard_signature_for_paraphrases_matches():
     assert extract_guard_signature("What was Apple's FY2023 revenue?") == \
         extract_guard_signature("How much revenue did Apple generate in FY2023?")

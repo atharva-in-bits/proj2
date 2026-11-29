@@ -8,12 +8,18 @@ run (`--cache-run`) with a cold pass followed by a warm pass.
   --run        answer the eval with each phase (needs GEMINI_API_KEY)
   --ragas      grade saved answers with RAGAS: faithfulness, context recall, answer relevancy
   --cache-run  cold vs warm latency of the full pipeline with the semantic cache enabled
-  (no flag)    rebuild docs/BENCHMARK.md from saved results
+  (no flag)    rebuild docs/BENCHMARK.md from saved results (every eval set found)
+
+  --eval v3    synthetic 4-company corpus (default)
+  --eval rw    real public PDFs (fetch first: python scripts/fetch_real_world_corpus.py);
+               reported separately and per split (dev / held_out), never pooled with synthetic
+
+Results: results/benchmark/<eval>/p1..p5.json, cache_run.json
 
 Run:
-  python phase6_benchmark.py --run --ragas
-  python phase6_benchmark.py --run --phases p1 p3
-  python phase6_benchmark.py --cache-run
+  python phase6_benchmark.py --eval v3 --run --ragas
+  python phase6_benchmark.py --eval rw --run --phases p3 p4
+  python phase6_benchmark.py --eval v3 --cache-run
   python phase6_benchmark.py
 """
 from __future__ import annotations
@@ -23,6 +29,7 @@ import asyncio
 import json
 import math
 import os
+import random
 import re
 import time
 from pathlib import Path
@@ -33,9 +40,13 @@ from phase1_naive_rag import (
 )
 from rag_core import EMBED_MODEL, llm_text
 
-BENCH_DIR = ROOT / "results" / "benchmark"
+BENCH_ROOT = ROOT / "results" / "benchmark"
 REPORT_MD = ROOT / "docs" / "BENCHMARK.md"
-EVAL_NAME = os.getenv("BENCH_EVAL", "v2")
+EVAL_NAME = os.getenv("BENCH_EVAL", "v3")
+BENCH_DIR = BENCH_ROOT / EVAL_NAME
+EVAL_TITLES = {"v2": "Synthetic corpus, eval v2 (26 questions, 4 generated 10-Ks)",
+               "v3": "Synthetic corpus, eval v3 (32 questions, 4 generated 10-Ks)",
+               "rw": "Real-world corpus (public PDFs: Berkshire 10-K + letter, TI LM317 datasheet, Apple 10-K)"}
 GEMINI_OPENAI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 CITATION_TAG = re.compile(r"\s*\[\d+\]")
 
@@ -123,7 +134,9 @@ def run_phase(name: str, llm, repeats: int, llm_delay: float) -> Path:
     BENCH_DIR.mkdir(parents=True, exist_ok=True)
     path = BENCH_DIR / f"{name}.json"
     meta = {"phase": name, "description": PHASES[name], "eval": EVAL_NAME, "dataset_size": len(items),
-            "index_build_ms": build_ms, "llm_model": llm.model, "embed_model": EMBED_MODEL, "top_k": TOP_K,
+            "index_build_ms": build_ms, "llm_model": getattr(llm, "model", None),
+            "mode": "retrieval+LLM" if llm is not None else "retrieval-only (no answers generated)",
+            "embed_model": EMBED_MODEL, "top_k": TOP_K,
             "cache": "disabled", "seeds": "none (deterministic retrieval; LLM sampling is provider default)",
             **extra, **run_metadata()}
     path.write_text(json.dumps({**meta, **report}, indent=2), encoding="utf-8")
@@ -162,6 +175,55 @@ def cache_run(llm, llm_delay: float) -> Path:
     path.write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(f"cold p50 {passes['cold']['total_p50_ms']:.0f} ms | warm p50 {passes['warm']['total_p50_ms']:.0f} ms | "
           f"warm hit rate {passes['warm']['hit_rate']:.2f} -> {path.relative_to(ROOT)}")
+    return path
+
+
+def cache_layer_run() -> Path:
+    """Cache-layer latency WITHOUT an LLM (for when no generator is available).
+
+    Real BGE query embeddings, the real cache code and guards, the real hybrid + cross-encoder
+    retrieval on a miss. The cached payload is the retrieved chunk ids (like the Phase 4 demo), not a
+    verified answer, so this measures what a hit SAVES in retrieval; the full-pipeline run
+    (`--cache-run`) additionally saves the LLM call and verification.
+    """
+    from phase4_rerank_cache import CacheScope, RedisSemanticCache
+    from phase5_grounded_citations import PIPELINE_VERSION, build_index, known_entities
+    from rag_core import chunk_id
+    eval_path, pdfs = EVAL_SETS[EVAL_NAME]
+    index = build_index(pdfs)
+    cache = RedisSemanticCache(embedder=index.embed_model, namespace="larp:bench-cache-layer:",
+                               known_entities=known_entities(index.corpus.nodes))
+    cache.clear()
+    scope = CacheScope(PIPELINE_VERSION + "/cache-layer-bench", index.corpus.version)
+    items = json.loads(eval_path.read_text(encoding="utf-8"))["items"]
+    passes = {}
+    for label in ("cold", "warm"):
+        rows = []
+        for item in items:
+            q = item["user_input"]
+            t0 = time.perf_counter()
+            vec = cache.embed_query(q)
+            hit = cache.lookup(q, vec, scope)
+            if hit is None:
+                trace = index.retrieve_with_trace(q)
+                cache.store(q, vec, scope, {"chunk_ids": [chunk_id(n.node) for n in trace.final]})
+            rows.append({"id": item["id"], "cache_hit": hit is not None, "total_ms": (time.perf_counter() - t0) * 1000})
+        totals = [x["total_ms"] for x in rows]
+        hit_totals = [x["total_ms"] for x in rows if x["cache_hit"]]
+        passes[label] = {"hit_rate": sum(x["cache_hit"] for x in rows) / len(rows),
+                         "total_p50_ms": percentile(totals, 50), "total_p95_ms": percentile(totals, 95),
+                         "hit_p50_ms": percentile(hit_totals, 50) if hit_totals else None, "rows": rows}
+    cache.clear()
+    out = {"eval": EVAL_NAME, "kind": "cache layer only (no LLM): embed + lookup, and hybrid + rerank on a miss",
+           "backend": cache.backend_label, "threshold": cache.threshold,
+           "note": "payload = retrieved chunk ids; no generation or verification is timed in either pass",
+           **passes, **run_metadata()}
+    path = BENCH_DIR / "cache_layer_run.json"
+    BENCH_DIR.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    print(f"[cache layer] cold p50 {passes['cold']['total_p50_ms']:.0f} ms | warm p50 "
+          f"{passes['warm']['total_p50_ms']:.0f} ms | warm hit rate {passes['warm']['hit_rate']:.2f} "
+          f"[{cache.backend_label}] -> {path.relative_to(ROOT)}")
     return path
 
 
@@ -256,49 +318,146 @@ def _cell(data: dict, section: str, key: str, fmt: str) -> str:
     return "-" if v is None else fmt.format(v)
 
 
-def print_and_write_table() -> None:
-    rows = []
-    for name in PHASES:
-        path = BENCH_DIR / f"{name}.json"
-        if path.exists():
-            data = json.loads(path.read_text(encoding="utf-8"))
-            rows.append((name, data, [_cell(data, s, k, f) for _, (s, k), f in COLUMNS]))
-    if not rows:
-        print("No benchmark results yet -- run with --run first.")
-        return
-    headers = [h for h, _, _ in COLUMNS]
-    for name, _, cells in rows:
-        print(f"{name:<4} " + "  ".join(f"{h}={c}" for h, c in zip(headers, cells)))
+def _rows_mean(rows: list[dict], key: str) -> float | None:
+    vals = [r[key] for r in rows if r.get(key) is not None]
+    return sum(vals) / len(vals) if vals else None
 
-    first = rows[0][1]
-    md = [f"# Benchmark: eval {EVAL_NAME} ({first.get('dataset_size', '?')} questions, 4 companies)", "",
-          "Generated by `phase6_benchmark.py` from `results/benchmark/*.json`. Every number below was measured by "
-          "that script; nothing is copied from earlier runs (those are archived in `results/legacy_47b7704/`).", "",
+
+def _f(v) -> str:
+    return "-" if v is None else f"{v:.2f}"
+
+
+def split_table(results: dict[str, dict]) -> list[str]:
+    """Per-split quality for the real-world set (dev = inspected while fixing the parser)."""
+    md = ["", "**By split** (dev = documents inspected while fixing extraction bugs; held_out = parser frozen "
+          "before its first use on that document)", "",
+          "| Phase | split | n | page hit | recall@4 | MRR@4 | fact recall | answer acc |",
+          "|---|---|---:|---:|---:|---:|---:|---:|"]
+    for name, d in results.items():
+        for split in ("dev", "held_out"):
+            rows = [r for r in d["questions"] if r.get("split") == split]
+            ans = [r for r in rows if r["answerable"]]
+            md.append(f"| {name} | {split} | {len(rows)} | {_f(_rows_mean(ans, 'page_hit'))} | "
+                      f"{_f(_rows_mean(ans, 'recall_at_k'))} | {_f(_rows_mean(ans, 'mrr'))} | "
+                      f"{_f(_rows_mean(ans, 'fact_recall'))} | {_f(_rows_mean(rows, 'answer_score'))} |")
+    return md
+
+
+def paired_delta(a: list[dict], b: list[dict], key: str, n_boot: int = 2000, seed: int = 7) -> dict:
+    """Paired per-question difference b - a with a seeded bootstrap 95% CI and win/loss counts."""
+    pa = {r["id"]: r.get(key) for r in a}
+    pairs = [(pa[r["id"]], r.get(key)) for r in b
+             if r["id"] in pa and pa[r["id"]] is not None and r.get(key) is not None]
+    if not pairs:
+        return {}
+    diffs = [float(y) - float(x) for x, y in pairs]
+    rng = random.Random(seed)
+    boots = sorted(sum(rng.choice(diffs) for _ in diffs) / len(diffs) for _ in range(n_boot))
+    return {"n": len(diffs), "mean": sum(diffs) / len(diffs), "ci_lo": boots[int(0.025 * n_boot)],
+            "ci_hi": boots[int(0.975 * n_boot) - 1], "wins": sum(d > 0 for d in diffs),
+            "losses": sum(d < 0 for d in diffs), "ties": sum(d == 0 for d in diffs)}
+
+
+def rerank_study(results: dict[str, dict]) -> list[str]:
+    """Does the cross-encoder (p4) beat hybrid RRF (p3) enough to pay for its latency?"""
+    if "p3" not in results or "p4" not in results:
+        return []
+    a, b = results["p3"]["questions"], results["p4"]["questions"]
+    a_ans, b_ans = [r for r in a if r["answerable"]], [r for r in b if r["answerable"]]
+    md = ["", "**Reranker study: p4 (hybrid + cross-encoder) minus p3 (hybrid only), paired per question**", "",
+          "| metric | mean delta | 95% bootstrap CI | p4 better | p4 worse | tie |", "|---|---:|---:|---:|---:|---:|"]
+    for key, label, rows_a, rows_b in [("mrr", "MRR@4", a_ans, b_ans), ("recall_at_k", "recall@4", a_ans, b_ans),
+                                       ("fact_recall", "fact recall", a_ans, b_ans),
+                                       ("answer_score", "answer acc", a, b)]:
+        d = paired_delta(rows_a, rows_b, key)
+        if d:
+            md.append(f"| {label} | {d['mean']:+.3f} | [{d['ci_lo']:+.3f}, {d['ci_hi']:+.3f}] | {d['wins']} | "
+                      f"{d['losses']} | {d['ties']} |")
+    s3, s4 = results["p3"]["summary"], results["p4"]["summary"]
+    md += ["", f"Retrieval latency P50 {s3.get('retrieval_p50_ms', 0):.0f} ms -> {s4.get('retrieval_p50_ms', 0):.0f} ms, "
+               f"P95 {s3.get('retrieval_p95_ms', 0):.0f} ms -> {s4.get('retrieval_p95_ms', 0):.0f} ms "
+               "(CPU, bge-reranker-base on 20 pairs). A CI that contains 0 means this eval cannot tell the two "
+               "apart at this sample size."]
+    return md
+
+
+def eval_section(eval_name: str) -> list[str]:
+    bench = BENCH_ROOT / eval_name
+    results = {}
+    for name in PHASES:
+        path = bench / f"{name}.json"
+        if path.exists():
+            results[name] = json.loads(path.read_text(encoding="utf-8"))
+    if not results:
+        return []
+    headers = [h for h, _, _ in COLUMNS]
+    first = next(iter(results.values()))
+    md = [f"## {EVAL_TITLES.get(eval_name, eval_name)}", "",
+          f"Eval `{first.get('eval')}` ({first.get('dataset_size', '?')} questions). Same documents, same "
+          "questions and the same generator for every phase; quality runs never use the cache.", "",
           "| Phase | What it adds | " + " | ".join(headers) + " |", "|---|---|" + "---:|" * len(headers)]
-    md += [f"| {n} | {PHASES[n]} | " + " | ".join(c) + " |" for n, _, c in rows]
+    retrieval_keys = {"page_hit@k", "recall@k", "mrr@k", "fact_recall@k", "retrieval_p50_ms"}
+    for n, d in results.items():
+        cells = [_cell(d, sec, k, f) for _, (sec, k), f in COLUMNS]
+        if d.get("mode", "").startswith("retrieval-only"):   # no answers: answer metrics are not 0, they are absent
+            cells = [c if k in retrieval_keys else "-" for c, (_, (_, k), _) in zip(cells, COLUMNS)]
+        md.append(f"| {n} | {PHASES[n]} | " + " | ".join(cells) + " |")
+        print(f"[{eval_name}] {n:<4} " + "  ".join(f"{h}={c}" for h, c in zip(headers, cells)))
+    if any(r.get("split") for d in results.values() for r in d["questions"]):
+        md += split_table(results)
+    md += rerank_study(results)
     md += ["", "**Run provenance**", ""]
-    for n, d, _ in rows:
+    for n, d in results.items():
+        if d.get("mode", "").startswith("retrieval-only"):
+            md.append(f"- `{n}`: {d.get('date_utc')} · commit `{d.get('git_commit')}`"
+                      f"{' (dirty)' if d.get('git_dirty') else ''} · **retrieval-only** (no answers: generator "
+                      f"unavailable) · corpus `{d.get('corpus_version')}`")
+            continue
         rg = d.get("ragas", {})
+        failed = [r["id"] for r in d["questions"] if r.get("llm_error")]
         md.append(f"- `{n}`: {d.get('date_utc')} · commit `{d.get('git_commit')}`{' (dirty)' if d.get('git_dirty') else ''}"
                   f" · generator `{d.get('llm_model')}` · judge `{rg.get('judge_model', '-')}` "
                   f"({rg.get('graded_rows', 0)} rows graded, {rg.get('failed_scores', 0)} failed scores)"
-                  f" · LLM failures: {d['summary'].get('llm_answered', '-')} answered · {d.get('platform')}")
-    cache_path = BENCH_DIR / "cache_run.json"
-    if cache_path.exists():
+                  f" · answered {d['summary'].get('llm_answered', '-')}"
+                  + (f" · LLM errors on {failed}" if failed else "") + f" · corpus `{d.get('corpus_version')}`")
+    for fname, title in (("cache_run.json", "Semantic cache: cold vs warm (full Phase 5 pipeline, separate run)"),
+                         ("cache_layer_run.json", "Semantic cache layer: cold vs warm (no LLM; embed + lookup, "
+                                                  "hybrid + rerank on a miss)")):
+        cache_path = bench / fname
+        if not cache_path.exists():
+            continue
         c = json.loads(cache_path.read_text(encoding="utf-8"))
-        md += ["", "**Semantic cache (full pipeline, separate run)**", "",
+        md += ["", f"**{title}**", "",
                "| pass | hit rate | total P50 ms | total P95 ms | hit P50 ms |", "|---|---:|---:|---:|---:|"]
         for p in ("cold", "warm"):
             x = c[p]
-            hit_ms = "-" if x["hit_p50_ms"] is None else f"{x['hit_p50_ms']:.0f}"
+            hit_ms = "-" if x["hit_p50_ms"] is None else f"{x['hit_p50_ms']:.1f}"
             md.append(f"| {p} | {x['hit_rate']:.2f} | {x['total_p50_ms']:.0f} | {x['total_p95_ms']:.0f} | {hit_ms} |")
-        md += ["", f"Backend: {c['backend']}, threshold {c['threshold']}. {c['note']}."]
-    md += ["", "See `docs/EVALUATION.md` for metric definitions and fairness rules.", ""]
+        md += ["", f"Backend: **{c['backend']}**, threshold {c['threshold']}. {c['note']}. Run {c.get('date_utc')}."]
+    return md + [""]
+
+
+def print_and_write_table() -> None:
+    sections = []
+    for eval_name in ("v3", "rw", "v2"):
+        sections += eval_section(eval_name)
+    if not sections:
+        print("No benchmark results yet -- run with --run first.")
+        return
+    md = ["# Benchmark", "",
+          "Generated by `phase6_benchmark.py` from `results/benchmark/<eval>/*.json`. Every number was measured by "
+          "that script on the code at the commit shown in the provenance lines. Earlier runs are archived in "
+          "`results/legacy_47b7704/` and `results/archive_pre_stabilization/` and are not mixed in.", "",
+          "Synthetic and real-world results are separate sections: different documents and questions, so their "
+          "numbers must not be averaged or compared with each other.", "", *sections,
+          "`-` = not applicable to that phase (citation metrics need Phase 5's structured claims) or not measured "
+          "(see provenance). Metric definitions: `docs/EVALUATION.md`.", ""]
     REPORT_MD.write_text("\n".join(md), encoding="utf-8")
     print(f"Wrote {REPORT_MD.relative_to(ROOT)}")
 
 
 def main() -> None:
+    global EVAL_NAME, BENCH_DIR
     parser = argparse.ArgumentParser(description="Phase 6: benchmark all phases + RAGAS")
     parser.add_argument("--run", action="store_true", help="answer the eval with each phase (uses the LLM)")
     parser.add_argument("--ragas", action="store_true", help="grade saved answers with RAGAS (uses Gemini)")
@@ -307,9 +466,20 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=3, help="retrieval repeats per question (latency stats)")
     parser.add_argument("--llm-delay", type=float, default=0.0, help="seconds between answer calls")
     parser.add_argument("--concurrency", type=int, default=4, help="parallel RAGAS judge calls")
+    parser.add_argument("--eval", choices=list(EVAL_SETS), default=EVAL_NAME, help="eval set (default v3)")
+    parser.add_argument("--retrieval-only", action="store_true",
+                        help="with --run: no LLM (answer metrics are not produced, result files say so); "
+                             "with --cache-run: time the cache layer without generation")
     args = parser.parse_args()
+    EVAL_NAME, BENCH_DIR = args.eval, BENCH_ROOT / args.eval
 
-    if args.run or args.cache_run:
+    if args.retrieval_only and (args.run or args.cache_run):
+        if args.run:
+            for name in args.phases:
+                run_phase(name, None, args.repeats, 0.0)
+        if args.cache_run:
+            cache_layer_run()
+    elif args.run or args.cache_run:
         llm = build_llm_client()
         if llm is None:
             raise SystemExit("[X] The benchmark needs an LLM -- set GEMINI_API_KEY in .env")

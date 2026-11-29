@@ -167,3 +167,47 @@ def test_persistent_qdrant_reloads_without_reembedding(corpus_pdfs, tmp_path, mo
     assert second.corpus.version == first.corpus.version
     assert second.search("Operating income FY2024")            # BM25 + dense work after reload
     second.dense.client.close()
+
+
+# --------------------------------------------------------------------------- #
+# Semantic cache with the REAL query embedder (BGE): guards vs similarity alone
+# --------------------------------------------------------------------------- #
+INCOMPATIBLE_ABOVE_THRESHOLD = [
+    ("What was Corvane Systems operating income in 2023?", "What was Corvane Systems net income in 2023?"),
+    ("What was Corvane Systems revenue in 2023?", "What was Corvane Systems profit in 2023?"),
+    ("What was Corvane Systems gross profit in 2023?", "What was Corvane Systems net profit in 2023?"),
+]
+
+
+@pytest.mark.parametrize("cached, incoming", INCOMPATIBLE_ABOVE_THRESHOLD)
+def test_bge_similarity_alone_cannot_separate_incompatible_queries(index, cached, incoming):
+    """These pairs score ABOVE the cache threshold with BGE (0.95-0.98, measured 2026-11-29), so
+    a similarity-only cache would serve one metric's answer for the other. The guards refuse."""
+    import fakeredis
+    import numpy as np
+
+    from phase4_rerank_cache import DEFAULT_CACHE_THRESHOLD, CacheScope, RedisSemanticCache
+    embed = lambda q: np.asarray(index.embed_model.get_query_embedding(q), dtype=np.float32)
+    sim = float(embed(cached) @ embed(incoming))
+    assert sim >= DEFAULT_CACHE_THRESHOLD, f"premise of the test changed: similarity {sim:.3f}"
+    cache = RedisSemanticCache(client=fakeredis.FakeRedis(decode_responses=True), backend_label="fake")
+    scope = CacheScope("p", "c")
+    cache.store(cached, embed(cached), scope, {"answer": "cached"})
+    assert cache.lookup(incoming, embed(incoming), scope) is None
+
+
+@pytest.mark.parametrize("cached, incoming", [
+    ("What was Corvane Systems net income in fiscal 2023?", "What were Corvane Systems net earnings in fiscal 2023?"),
+    ("What was Corvane Systems net income in fiscal 2023?", "Tell me the 2023 net income for Corvane Systems"),
+    ("What was the highest revenue Corvane Systems reported?", "What was the largest revenue Corvane Systems reported?"),
+])
+def test_bge_paraphrases_still_hit_with_guards(index, cached, incoming):
+    import fakeredis
+    import numpy as np
+
+    from phase4_rerank_cache import CacheScope, RedisSemanticCache
+    embed = lambda q: np.asarray(index.embed_model.get_query_embedding(q), dtype=np.float32)
+    cache = RedisSemanticCache(client=fakeredis.FakeRedis(decode_responses=True), backend_label="fake")
+    scope = CacheScope("p", "c")
+    cache.store(cached, embed(cached), scope, {"answer": "cached"})
+    assert cache.lookup(incoming, embed(incoming), scope) is not None

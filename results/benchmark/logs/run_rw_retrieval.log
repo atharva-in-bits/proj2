@@ -1,0 +1,38 @@
+
+=== p1: Naive 500-char chunks, dense search ===
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 3081.58it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+D:\mL\LARP\.venv\Lib\site-packages\llama_index\vector_stores\qdrant\base.py:859: UserWarning: Payload indexes have no effect in the local Qdrant, except text indexes with `scoring`, which enable text queries. Please use server Qdrant if you need payload indexes.
+  self._client.create_payload_index(
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (647 > 512). Running this sequence through the model will result in indexing errors
+    answered None in 20 s
+    saved -> results\benchmark\rw\p1.json
+
+=== p2: + structure-aware nodes (Markdown tables, row chunks, semantic prose) ===
+    answered None in 131 s
+    saved -> results\benchmark\rw\p2.json
+
+=== p3: + hybrid BM25 + dense (RRF) ===
+    answered None in 125 s
+    saved -> results\benchmark\rw\p3.json
+
+=== p4: + cross-encoder reranker (20 -> 4) ===
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights:   8%|▊         | 16/201 [00:00<00:01, 155.45it/s]Loading weights:  16%|█▌        | 32/201 [00:00<00:01, 156.98it/s]Loading weights:  27%|██▋       | 54/201 [00:00<00:00, 153.17it/s]Loading weights:  35%|███▍      | 70/201 [00:00<00:00, 150.45it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 386.22it/s]
+    answered None in 584 s
+    saved -> results\benchmark\rw\p4.json
+
+=== p5: + cited JSON claims, citation checks, NLI verification ===
+Loading weights:   0%|          | 0/106 [00:00<?, ?it/s]Loading weights:  26%|██▋       | 28/106 [00:00<00:00, 263.90it/s]Loading weights:  52%|█████▏    | 55/106 [00:00<00:00, 257.85it/s]Loading weights: 100%|██████████| 106/106 [00:00<00:00, 493.33it/s]
+    answered 0/34 in 165 s
+    saved -> results\benchmark\rw\p5.json
+[v3] p1   page hit=0.89  recall@4=0.84  MRR@4=0.65  fact recall=0.39  answer acc=0.48  coverage=0.46  correct abstain=1.00  false refusals=15  distractors=0  citation valid=-  unsupported claims=-  RAGAS faithful=-  RAGAS ctx recall=-  RAGAS relevancy=-  retrieval P50 ms=45  LLM P50 ms=672
+[v3] p2   page hit=0.71  recall@4=0.68  MRR@4=0.62  fact recall=0.67  answer acc=0.70  coverage=0.70  correct abstain=1.00  false refusals=8  distractors=0  citation valid=-  unsupported claims=-  RAGAS faithful=-  RAGAS ctx recall=-  RAGAS relevancy=-  retrieval P50 ms=45  LLM P50 ms=692
+[v3] p3   page hit=0.86  recall@4=0.86  MRR@4=0.73  fact recall=0.82  answer acc=0.86  coverage=0.82  correct abstain=1.00  false refusals=5  distractors=0  citation valid=-  unsupported claims=-  RAGAS faithful=-  RAGAS ctx recall=-  RAGAS relevancy=-  retrieval P50 ms=51  LLM P50 ms=728
+[v3] p4   page hit=0.89  recall@4=0.89  MRR@4=0.79  fact recall=0.83  answer acc=0.86  coverage=0.86  correct abstain=1.00  false refusals=4  distractors=0  citation valid=-  unsupported claims=-  RAGAS faithful=-  RAGAS ctx recall=-  RAGAS relevancy=-  retrieval P50 ms=6649  LLM P50 ms=906
+[v3] p5   page hit=0.89  recall@4=0.89  MRR@4=0.79  fact recall=0.83  answer acc=0.82  coverage=0.82  correct abstain=1.00  false refusals=5  distractors=0  citation valid=1.00  unsupported claims=0.03  RAGAS faithful=-  RAGAS ctx recall=-  RAGAS relevancy=-  retrieval P50 ms=4773  LLM P50 ms=1280
+[rw] p1   page hit=0.90  recall@4=0.90  MRR@4=0.70  fact recall=0.56  answer acc=-  coverage=-  correct abstain=-  false refusals=-  distractors=-  citation valid=-  unsupported claims=-  RAGAS faithful=-  RAGAS ctx recall=-  RAGAS relevancy=-  retrieval P50 ms=43  LLM P50 ms=-
+[rw] p2   page hit=0.97  recall@4=0.97  MRR@4=0.89  fact recall=0.87  answer acc=-  coverage=-  correct abstain=-  false refusals=-  distractors=-  citation valid=-  unsupported claims=-  RAGAS faithful=-  RAGAS ctx recall=-  RAGAS relevancy=-  retrieval P50 ms=44  LLM P50 ms=-
+[rw] p3   page hit=0.97  recall@4=0.97  MRR@4=0.97  fact recall=0.90  answer acc=-  coverage=-  correct abstain=-  false refusals=-  distractors=-  citation valid=-  unsupported claims=-  RAGAS faithful=-  RAGAS ctx recall=-  RAGAS relevancy=-  retrieval P50 ms=51  LLM P50 ms=-
+[rw] p4   page hit=0.90  recall@4=0.90  MRR@4=0.85  fact recall=0.87  answer acc=-  coverage=-  correct abstain=-  false refusals=-  distractors=-  citation valid=-  unsupported claims=-  RAGAS faithful=-  RAGAS ctx recall=-  RAGAS relevancy=-  retrieval P50 ms=3813  LLM P50 ms=-
+[rw] p5   page hit=0.90  recall@4=0.90  MRR@4=0.85  fact recall=0.87  answer acc=-  coverage=-  correct abstain=-  false refusals=0  distractors=0  citation valid=-  unsupported claims=-  RAGAS faithful=-  RAGAS ctx recall=-  RAGAS relevancy=-  retrieval P50 ms=2638  LLM P50 ms=-
+Wrote docs\BENCHMARK.md

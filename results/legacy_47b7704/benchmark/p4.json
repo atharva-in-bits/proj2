@@ -1,0 +1,976 @@
+{
+  "phase": "p4",
+  "description": "+ cross-encoder reranker",
+  "index_build_ms": 8206.892700007302,
+  "llm_model": "gemini-3.5-flash-lite",
+  "summary": {
+    "questions": 26,
+    "page_hit@k": 0.9565217391304348,
+    "fact_recall@k": 0.9275362318840579,
+    "retrieval_p50_ms": 2501.928300000145,
+    "retrieval_p95_ms": 4637.572834997991,
+    "llm_answered": "26/26",
+    "answer_accuracy": 0.9358974358974359,
+    "distractor_hits": 0,
+    "false_refusals": 2,
+    "llm_p50_ms": 889.3371500089415,
+    "llm_p95_ms": 1746.1052500038932
+  },
+  "by_category": {
+    "narrative": {
+      "n": 4,
+      "fact_recall": 1.0,
+      "answer_accuracy": 1.0
+    },
+    "table_exact": {
+      "n": 4,
+      "fact_recall": 1.0,
+      "answer_accuracy": 1.0
+    },
+    "table_multicolumn": {
+      "n": 3,
+      "fact_recall": 1.0,
+      "answer_accuracy": 1.0
+    },
+    "table_section": {
+      "n": 2,
+      "fact_recall": 0.5,
+      "answer_accuracy": 0.5
+    },
+    "footnote": {
+      "n": 4,
+      "fact_recall": 1.0,
+      "answer_accuracy": 1.0
+    },
+    "reverse_lookup": {
+      "n": 2,
+      "fact_recall": 1.0,
+      "answer_accuracy": 1.0
+    },
+    "paraphrase": {
+      "n": 2,
+      "fact_recall": 1.0,
+      "answer_accuracy": 1.0
+    },
+    "comparison": {
+      "n": 2,
+      "fact_recall": 0.6666666666666666,
+      "answer_accuracy": 0.6666666666666666
+    },
+    "unanswerable": {
+      "n": 3,
+      "fact_recall": null,
+      "answer_accuracy": 1.0
+    }
+  },
+  "questions": [
+    {
+      "id": "narrative_nmbd",
+      "category": "narrative",
+      "answerable": true,
+      "retrieved": [
+        "nimbus_dynamics_NMBD_10k:p[1]",
+        "corvane_systems_CRVN_10k:p[1]",
+        "nimbus_dynamics_NMBD_10k:p[2]",
+        "orinoco_logistics_ORLT_10k:p[1]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "Management's stated objective for Project Helios is to reduce per-device inference power consumption by 40% by fiscal 2027 and to eliminate dependence on third-party GPU suppliers for the NX-series gateway line [source: nimbus_dynamics_NMBD_10k | page [1] | chunk 114].",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "What is management's stated objective for Project Helios at Nimbus Dynamics?",
+      "reference": "The stated objective for Project Helios is to reduce per-device inference power consumption by 40% by fiscal 2027 and to eliminate our dependence on third-party GPU suppliers for the NX-series gateway line.",
+      "contexts": [
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Item 1. Business - Executive Summary] Our most significant strategic investment during the year was Project Helios, a multi-year program to develop an in-house AI inference accelerator for our edge gateways. Management's stated objective for Project Helios is to reduce per-device inference power consumption by 40% by fiscal 2027 and to eliminate our dependence on third-party GPU suppliers for the NX-series gateway line. Research and development expense increased accordingly, reflecting headcount additions in design, verification and firmware engineering.",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 1. Business - Executive Summary] Our most significant strategic investment during the year was Project Meridian, a program to rebuild our controller firmware on a single real-time operating system. Management's stated objective for Project Meridian is to cut controller boot time to under 2 seconds by fiscal 2026 and to consolidate three separate firmware stacks into one. Research and development expense increased accordingly, reflecting headcount additions in design, verification and firmware engineering.",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Operating Expenses Research and development expense increased 4.9% year over year and represented 8.2% of total net revenue, driven by Project Helios silicon tape-out costs and headcount changes. Selling, general and administrative expense increased 4.7% year over year.",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [Item 1. Business - Executive Summary] Our most significant strategic investment during the year was Project Tidewater, a program to move our fleet data pipeline onto a new event-streaming platform. Management's stated objective for Project Tidewater is to reduce average telematics data latency to under 500 milliseconds by fiscal 2026 and to migrate all customers to the TW-5 platform. Research and development expense increased accordingly, reflecting headcount additions in design, verification and firmware engineering."
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "narrative_crvn",
+      "category": "narrative",
+      "answerable": true,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[1]",
+        "orinoco_logistics_ORLT_10k:p[1]",
+        "halberd_semiconductor_HLBD_10k:p[1]",
+        "nimbus_dynamics_NMBD_10k:p[1]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "Management's stated objective for Project Meridian is to cut controller boot time to under 2 seconds by fiscal 2026 and to consolidate three separate firmware stacks into one.",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "What is management's stated objective for Project Meridian at Corvane Systems?",
+      "reference": "The stated objective for Project Meridian is to cut controller boot time to under 2 seconds by fiscal 2026 and to consolidate three separate firmware stacks into one.",
+      "contexts": [
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 1. Business - Executive Summary] Our most significant strategic investment during the year was Project Meridian, a program to rebuild our controller firmware on a single real-time operating system. Management's stated objective for Project Meridian is to cut controller boot time to under 2 seconds by fiscal 2026 and to consolidate three separate firmware stacks into one. Research and development expense increased accordingly, reflecting headcount additions in design, verification and firmware engineering.",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [Item 1. Business - Executive Summary] Our most significant strategic investment during the year was Project Tidewater, a program to move our fleet data pipeline onto a new event-streaming platform. Management's stated objective for Project Tidewater is to reduce average telematics data latency to under 500 milliseconds by fiscal 2026 and to migrate all customers to the TW-5 platform. Research and development expense increased accordingly, reflecting headcount additions in design, verification and firmware engineering.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 1. Business - Executive Summary] Our most significant strategic investment during the year was Project Anvil, a program to move our power-device portfolio onto silicon-carbide substrates. Management's stated objective for Project Anvil is to qualify a 1200-volt silicon-carbide MOSFET with automotive customers by fiscal 2026 and to double our 200-millimeter wafer capacity. Research and development expense increased accordingly, reflecting headcount additions in design, verification and firmware engineering.",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Item 1. Business - Executive Summary] Our most significant strategic investment during the year was Project Helios, a multi-year program to develop an in-house AI inference accelerator for our edge gateways. Management's stated objective for Project Helios is to reduce per-device inference power consumption by 40% by fiscal 2027 and to eliminate our dependence on third-party GPU suppliers for the NX-series gateway line. Research and development expense increased accordingly, reflecting headcount additions in design, verification and firmware engineering."
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "narrative_hlbd",
+      "category": "narrative",
+      "answerable": true,
+      "retrieved": [
+        "halberd_semiconductor_HLBD_10k:p[1]",
+        "halberd_semiconductor_HLBD_10k:p[2]",
+        "halberd_semiconductor_HLBD_10k:p[2]",
+        "nimbus_dynamics_NMBD_10k:p[1]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "Management's stated objective for Project Anvil is \"to qualify a 1200-volt silicon-carbide MOSFET with automotive customers by fiscal 2026 and to double our 200-millimeter wafer capacity.\"",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "What is management's stated objective for Project Anvil at Halberd Semiconductor?",
+      "reference": "The stated objective for Project Anvil is to qualify a 1200-volt silicon-carbide MOSFET with automotive customers by fiscal 2026 and to double our 200-millimeter wafer capacity.",
+      "contexts": [
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 1. Business - Executive Summary] Our most significant strategic investment during the year was Project Anvil, a program to move our power-device portfolio onto silicon-carbide substrates. Management's stated objective for Project Anvil is to qualify a 1200-volt silicon-carbide MOSFET with automotive customers by fiscal 2026 and to double our 200-millimeter wafer capacity. Research and development expense increased accordingly, reflecting headcount additions in design, verification and firmware engineering.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Operating Expenses Research and development expense increased 4.0% year over year and represented 8.5% of total net revenue, driven by Project Anvil qualification and wafer-tooling costs and headcount changes. Selling, general and administrative expense increased 4.9% year over year.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Revenue Total net revenue for fiscal 2024 was $223.1 billion. Services revenue increased 14.4% year over year, reflecting adoption of our design-licensing and reference-platform agreements. Products revenue increased 1.2%, reflecting demand for the HX silicon-carbide modules and lower unit volumes of legacy 600-volt IGBT modules ahead of the Project Anvil transition.",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Item 1. Business - Executive Summary] Our most significant strategic investment during the year was Project Helios, a multi-year program to develop an in-house AI inference accelerator for our edge gateways. Management's stated objective for Project Helios is to reduce per-device inference power consumption by 40% by fiscal 2027 and to eliminate our dependence on third-party GPU suppliers for the NX-series gateway line. Research and development expense increased accordingly, reflecting headcount additions in design, verification and firmware engineering."
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "narrative_orlt",
+      "category": "narrative",
+      "answerable": true,
+      "retrieved": [
+        "orinoco_logistics_ORLT_10k:p[1]",
+        "nimbus_dynamics_NMBD_10k:p[1]",
+        "orinoco_logistics_ORLT_10k:p[2]",
+        "halberd_semiconductor_HLBD_10k:p[1]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "Management's stated objective for Project Tidewater is to \"reduce average telematics data latency to under 500 milliseconds by fiscal 2026 and to migrate all customers to the TW-5 platform.\"",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "What is management's stated objective for Project Tidewater at Orinoco Logistics?",
+      "reference": "The stated objective for Project Tidewater is to reduce average telematics data latency to under 500 milliseconds by fiscal 2026 and to migrate all customers to the TW-5 platform.",
+      "contexts": [
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [Item 1. Business - Executive Summary] Our most significant strategic investment during the year was Project Tidewater, a program to move our fleet data pipeline onto a new event-streaming platform. Management's stated objective for Project Tidewater is to reduce average telematics data latency to under 500 milliseconds by fiscal 2026 and to migrate all customers to the TW-5 platform. Research and development expense increased accordingly, reflecting headcount additions in design, verification and firmware engineering.",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Item 1. Business - Executive Summary] Our most significant strategic investment during the year was Project Helios, a multi-year program to develop an in-house AI inference accelerator for our edge gateways. Management's stated objective for Project Helios is to reduce per-device inference power consumption by 40% by fiscal 2027 and to eliminate our dependence on third-party GPU suppliers for the NX-series gateway line. Research and development expense increased accordingly, reflecting headcount additions in design, verification and firmware engineering.",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Operating Expenses Research and development expense increased 6.7% year over year and represented 7.6% of total net revenue, driven by Project Tidewater platform migration costs and headcount changes. Selling, general and administrative expense increased 6.1% year over year.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 1. Business - Executive Summary] Our most significant strategic investment during the year was Project Anvil, a program to move our power-device portfolio onto silicon-carbide substrates. Management's stated objective for Project Anvil is to qualify a 1200-volt silicon-carbide MOSFET with automotive customers by fiscal 2026 and to double our 200-millimeter wafer capacity. Research and development expense increased accordingly, reflecting headcount additions in design, verification and firmware engineering."
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "table_exact_nmbd_revenue",
+      "category": "table_exact",
+      "answerable": true,
+      "retrieved": [
+        "nimbus_dynamics_NMBD_10k:p[2]",
+        "nimbus_dynamics_NMBD_10k:p[5]",
+        "nimbus_dynamics_NMBD_10k:p[1]",
+        "nimbus_dynamics_NMBD_10k:p[3]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "Based on the provided reports, total net revenue for fiscal year 2024 was $383.3 billion [source: nimbus_dynamics_NMBD_10k | page [2] | chunk 119], with the Consolidated Statements of Operations listing total net revenue as 383,285 (in millions) [source: nimbus_dynamics_NMBD_10k | page [3] | chunk 126].",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "What was Nimbus Dynamics' exact total net revenue for fiscal year 2024, in millions of dollars?",
+      "reference": "Total net revenue for fiscal 2024 was $383,285 million.",
+      "contexts": [
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Revenue Total net revenue for fiscal 2024 was $383.3 billion. Services revenue increased 15.9% year over year, reflecting adoption of our FleetSense monitoring subscriptions. Products revenue increased 1.8%, reflecting demand for the Atlas-series industrial sensors and lower unit volumes of legacy NX-200 gateways ahead of the Project Helios transition.",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 9 - Segment Information The Company reports two operating segments. The Products segment (internal segment code SEG-PRD-01) generated net revenue of $294,866 million in fiscal 2024. The Services segment (internal segment code SEG-SVC-02) generated net revenue of $88,419 million in fiscal 2024. The chief operating decision maker evaluates performance based on segment operating income, which excludes unallocated research and development costs.",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Item 1. Business - Executive Summary] Nimbus Dynamics, Inc. designs, manufactures and markets edge-computing hardware, industrial sensor platforms and a portfolio of subscription cloud services sold to manufacturers, utilities and logistics operators in more than 40 countries. Fiscal 2024 was a year of disciplined execution: total net revenue grew 4.8% year over year, with Services revenue up 15.9% and Products revenue up 1.8%.",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] CONSOLIDATED STATEMENTS OF OPERATIONS | Net revenue > Total net revenue | Years ended Sep 28, 2024: 383,285 | Years ended Sep 30, 2023: 365,817 | Years ended Sep 24, 2022: 352,140"
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "table_exact_crvn_net_income_2023",
+      "category": "table_exact",
+      "answerable": true,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[3]",
+        "corvane_systems_CRVN_10k:p[3]",
+        "corvane_systems_CRVN_10k:p[2]",
+        "corvane_systems_CRVN_10k:p[3]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "Corvane Systems' net income for the year ended Dec 31, 2023, was 41,238.",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "What was Corvane Systems' net income for fiscal year 2023?",
+      "reference": "Corvane's net income for fiscal 2023 (year ended December 31, 2023) was $41,238 million.",
+      "contexts": [
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED STATEMENTS OF OPERATIONS | Net income | Years ended Dec 31, 2024: 45,103 | Years ended Dec 31, 2023: 41,238 | Years ended Dec 31, 2022: 39,623",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED STATEMENTS OF OPERATIONS | Operating income | Years ended Dec 31, 2024: 52,933 | Years ended Dec 31, 2023: 49,453 | Years ended Dec 31, 2022: 48,586",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Provision for Income Taxes Our effective tax rate was 14.4% in fiscal 2024 compared with 17.5% in fiscal 2023. The decrease was primarily attributable to the release of a $310 million valuation allowance on research tax credits.",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED STATEMENTS OF OPERATIONS | Income before provision for income taxes | Years ended Dec 31, 2024: 52,677 | Years ended Dec 31, 2023: 49,980 | Years ended Dec 31, 2022: 48,439"
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "table_exact_hlbd_eps_2024",
+      "category": "table_exact",
+      "answerable": true,
+      "retrieved": [
+        "halberd_semiconductor_HLBD_10k:p[3]",
+        "halberd_semiconductor_HLBD_10k:p[2]",
+        "halberd_semiconductor_HLBD_10k:p[3]",
+        "halberd_semiconductor_HLBD_10k:p[2]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "Halberd Semiconductor's diluted earnings per share for the year ended Dec 31, 2024, was 3.55 [source: halberd_semiconductor_HLBD_10k | page [3] | chunk 81].",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "What were Halberd Semiconductor's diluted earnings per share for fiscal year 2024?",
+      "reference": "Halberd's diluted EPS for fiscal 2024 was $3.55.",
+      "contexts": [
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED STATEMENTS OF OPERATIONS | Diluted earnings per share | Years ended Dec 31, 2024: 3.55 | Years ended Dec 31, 2023: 2.96 | Years ended Dec 31, 2022: 2.43",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Revenue Total net revenue for fiscal 2024 was $223.1 billion. Services revenue increased 14.4% year over year, reflecting adoption of our design-licensing and reference-platform agreements. Products revenue increased 1.2%, reflecting demand for the HX silicon-carbide modules and lower unit volumes of legacy 600-volt IGBT modules ahead of the Project Anvil transition.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED STATEMENTS OF OPERATIONS | Shares used in computing diluted EPS | Years ended Dec 31, 2024: 10,599 | Years ended Dec 31, 2023: 10,989 | Years ended Dec 31, 2022: 10,551",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Provision for Income Taxes Our effective tax rate was 21.8% in fiscal 2024 compared with 26.2% in fiscal 2023. The decrease was primarily attributable to a $540 million benefit from a newly granted investment tax credit."
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "table_exact_orlt_rnd_2022",
+      "category": "table_exact",
+      "answerable": true,
+      "retrieved": [
+        "orinoco_logistics_ORLT_10k:p[2]",
+        "orinoco_logistics_ORLT_10k:p[3]",
+        "orinoco_logistics_ORLT_10k:p[5]",
+        "orinoco_logistics_ORLT_10k:p[3]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "Orinoco Logistics spent 5,917 on research and development in fiscal year 2022.",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "How much did Orinoco Logistics spend on research and development in fiscal year 2022?",
+      "reference": "Orinoco's research and development expense for fiscal 2022 (year ended June 30, 2022) was $5,917 million.",
+      "contexts": [
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Operating Expenses Research and development expense increased 6.7% year over year and represented 7.6% of total net revenue, driven by Project Tidewater platform migration costs and headcount changes. Selling, general and administrative expense increased 6.1% year over year.",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] CONSOLIDATED STATEMENTS OF OPERATIONS | Operating expenses > Research and development | Years ended Jun 30, 2024: 7,071 | Years ended Jun 30, 2023: 6,627 | Years ended Jun 30, 2022: 5,917",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 9 - Segment Information The Company reports two operating segments. The Products segment (internal segment code SEG-HW-01) generated net revenue of $71,401 million in fiscal 2024. The Services segment (internal segment code SEG-SAAS-02) generated net revenue of $21,554 million in fiscal 2024. The chief operating decision maker evaluates performance based on segment operating income, which excludes unallocated research and development costs.",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] CONSOLIDATED STATEMENTS OF OPERATIONS | Net revenue > Total net revenue | Years ended Jun 30, 2024: 92,955 | Years ended Jun 30, 2023: 90,110 | Years ended Jun 30, 2022: 86,586"
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "column_trap_nmbd_term_debt",
+      "category": "table_multicolumn",
+      "answerable": true,
+      "retrieved": [
+        "nimbus_dynamics_NMBD_10k:p[4]",
+        "nimbus_dynamics_NMBD_10k:p[4]",
+        "nimbus_dynamics_NMBD_10k:p[4]",
+        "nimbus_dynamics_NMBD_10k:p[4]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "As of September 30, 2023, Nimbus Dynamics' non-current term debt balance was 95,281 (in millions).",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "What was Nimbus Dynamics' non-current term debt balance as of September 30, 2023?",
+      "reference": "Non-current term debt as of September 30, 2023 was $95,281 million.",
+      "contexts": [
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | LIABILITIES AND SHAREHOLDERS' EQUITY > Non-current liabilities > Term debt (1) | As of Sep 28, 2024: 85,750 | As of Sep 30, 2023: 95,281",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | LIABILITIES AND SHAREHOLDERS' EQUITY > Non-current liabilities > Other non-current liabilities | As of Sep 28, 2024: 45,888 | As of Sep 30, 2023: 49,848",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | LIABILITIES AND SHAREHOLDERS' EQUITY > Current liabilities > Term debt | As of Sep 28, 2024: 10,912 | As of Sep 30, 2023: 9,822",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | LIABILITIES AND SHAREHOLDERS' EQUITY > Non-current liabilities > Total liabilities | As of Sep 28, 2024: 308,030 | As of Sep 30, 2023: 290,437"
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "column_trap_crvn_receivables",
+      "category": "table_multicolumn",
+      "answerable": true,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[4]",
+        "corvane_systems_CRVN_10k:p[4]",
+        "corvane_systems_CRVN_10k:p[4]",
+        "corvane_systems_CRVN_10k:p[4]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "As of December 31, 2023, Corvane Systems's accounts receivable, net balance was 12,250 million.",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "What was Corvane Systems's accounts receivable, net balance as of December 31, 2023?",
+      "reference": "Corvane Systems's accounts receivable, net as of December 31, 2023 was $12,250 million.",
+      "contexts": [
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | ASSETS > Current assets > Accounts receivable, net | As of Dec 31, 2024: 14,176 | As of Dec 31, 2023: 12,250",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | ASSETS > Non-current assets > Property, plant and equipment, net | As of Dec 31, 2024: 19,728 | As of Dec 31, 2023: 19,274",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | LIABILITIES AND SHAREHOLDERS' EQUITY > Current liabilities > Accounts payable | As of Dec 31, 2024: 25,904 | As of Dec 31, 2023: 23,182",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | LIABILITIES AND SHAREHOLDERS' EQUITY > Total liabilities and shareholders' equity | As of Dec 31, 2024: 140,574 | As of Dec 31, 2023: 137,614"
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "column_trap_hlbd_inventories",
+      "category": "table_multicolumn",
+      "answerable": true,
+      "retrieved": [
+        "halberd_semiconductor_HLBD_10k:p[4]",
+        "halberd_semiconductor_HLBD_10k:p[4]",
+        "halberd_semiconductor_HLBD_10k:p[4]",
+        "halberd_semiconductor_HLBD_10k:p[4]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "As of Dec 31, 2023, Halberd Semiconductor's inventories balance was 4,177 (in millions).",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "What was Halberd Semiconductor's inventories balance as of December 31, 2023?",
+      "reference": "Halberd Semiconductor's inventories as of December 31, 2023 was $4,177 million.",
+      "contexts": [
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | ASSETS > Current assets > Inventories | As of Dec 31, 2024: 4,857 | As of Dec 31, 2023: 4,177",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | ASSETS > Current assets > Other current assets | As of Dec 31, 2024: 8,997 | As of Dec 31, 2023: 9,424",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | ASSETS > Current assets > Cash and cash equivalents | As of Dec 31, 2024: 20,495 | As of Dec 31, 2023: 19,977",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | ASSETS > Current assets > Total current assets | As of Dec 31, 2024: 78,044 | As of Dec 31, 2023: 72,494"
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "section_trap_orlt_mkt_sec",
+      "category": "table_section",
+      "answerable": true,
+      "retrieved": [
+        "orinoco_logistics_ORLT_10k:p[2]",
+        "orinoco_logistics_ORLT_10k:p[4]",
+        "orinoco_logistics_ORLT_10k:p[4]",
+        "orinoco_logistics_ORLT_10k:p[4]"
+      ],
+      "page_hit": true,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "21,138"
+      ],
+      "answer": "I don't know.",
+      "answer_score": 0.0,
+      "distractor_hit": false,
+      "refused": true,
+      "user_input": "What was the value of Orinoco Logistics' non-current marketable securities as of June 30, 2024?",
+      "reference": "Non-current marketable securities as of June 30, 2024 were $21,138 million.",
+      "contexts": [
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Liquidity and Capital Resources As of June 30, 2024, we held $36,396 million in cash, cash equivalents and unrestricted marketable securities. We believe our existing balances, together with cash generated by operations and access to the commercial paper and term debt markets, will be sufficient to satisfy our working capital, capital expenditure, dividend and share repurchase requirements for at least the next 12 months.",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [CONSOLIDATED BALANCE SHEETS (in millions)] (1) Non-current term debt as of June 30, 2024 includes $2,100 million outstanding under the senior unsecured Term Loan Facility designated TLF-2028-D. See Note 7 - Debt.",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | ASSETS > Non-current assets > Total non-current assets | As of Jun 30, 2024: 50,584 | As of Jun 30, 2023: 49,928",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | LIABILITIES AND SHAREHOLDERS' EQUITY > Non-current liabilities > Term debt (1) | As of Jun 30, 2024: 16,816 | As of Jun 30, 2023: 19,211"
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "section_trap_crvn_current_term_debt",
+      "category": "table_section",
+      "answerable": true,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[4]",
+        "corvane_systems_CRVN_10k:p[4]",
+        "corvane_systems_CRVN_10k:p[4]",
+        "corvane_systems_CRVN_10k:p[5]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "As of December 31, 2024, the current portion of Corvane Systems' term debt was 3,916 million [source: corvane_systems_CRVN_10k | page [4] | chunk 42].",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "What was the current portion of Corvane Systems' term debt as of December 31, 2024?",
+      "reference": "Current term debt as of December 31, 2024 was $3,916 million.",
+      "contexts": [
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [CONSOLIDATED BALANCE SHEETS (in millions)] (1) Non-current term debt as of December 31, 2024 includes $3,250 million outstanding under the senior unsecured Term Loan Facility designated TLF-2029-C. See Note 7 - Debt.",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [CONSOLIDATED BALANCE SHEETS (in millions)] (2) Other current liabilities as of December 31, 2024 include an accrued European Union digital services levy of $612 million assessed under ruling reference EU-DSL-2024/093, which the Company is contesting.",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | LIABILITIES AND SHAREHOLDERS' EQUITY > Current liabilities > Term debt | As of Dec 31, 2024: 3,916 | As of Dec 31, 2023: 3,598",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 7 - Debt On January 22, 2024, the Company entered into a $3,250 million senior unsecured Term Loan Facility (facility designation TLF-2029-C) with a syndicate of lenders. Borrowings under TLF-2029-C bear interest at Term SOFR plus 1.40% per annum, payable quarterly, and mature on June 30, 2029. Proceeds were used to redeem in full the Company's 4.10% Senior Notes, Series 2024-B. The facility contains a financial covenant requiring a consolidated leverage ratio not exceeding 3.50 to 1.00; the Company was in compliance as of December 31, 2024."
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "footnote_hlbd_8k",
+      "category": "footnote",
+      "answerable": true,
+      "retrieved": [
+        "halberd_semiconductor_HLBD_10k:p[5]",
+        "halberd_semiconductor_HLBD_10k:p[4]",
+        "halberd_semiconductor_HLBD_10k:p[3]",
+        "halberd_semiconductor_HLBD_10k:p[4]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "On January 27, 2025, the Company filed a Current Report on SEC Form 8-K (Item 2.01, Completion of Acquisition or Disposition of Assets) announcing the completion of its acquisition of Kestrel Thermal Inc. for total cash consideration of $3,400 million.",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "Which SEC form did Halberd Semiconductor file on January 27, 2025, and what did it disclose?",
+      "reference": "Halberd filed a Current Report on SEC Form 8-K (Item 2.01) on January 27, 2025, disclosing the completed acquisition of Kestrel Thermal Inc. for total cash consideration of $3,400 million.",
+      "contexts": [
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 12 - Subsequent Events On January 27, 2025, the Company filed a Current Report on SEC Form 8-K (Item 2.01, Completion of Acquisition or Disposition of Assets) announcing the completion of its acquisition of Kestrel Thermal Inc. for total cash consideration of $3,400 million. Kestrel Thermal develops sintered-silver packaging that the Company intends to use in future Project Anvil modules. The initial purchase price allocation had not been finalized as of the date of this report.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | LIABILITIES AND SHAREHOLDERS' EQUITY > Total liabilities and shareholders' equity | As of Dec 31, 2024: 216,544 | As of Dec 31, 2023: 210,174",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED STATEMENTS OF OPERATIONS | Income before provision for income taxes | Years ended Dec 31, 2024: 48,071 | Years ended Dec 31, 2023: 44,088 | Years ended Dec 31, 2022: 37,821",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED BALANCE SHEETS (in millions) | ASSETS > Non-current assets > Marketable securities | As of Dec 31, 2024: 61,257 | As of Dec 31, 2023: 67,134"
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "footnote_orlt_facility",
+      "category": "footnote",
+      "answerable": true,
+      "retrieved": [
+        "orinoco_logistics_ORLT_10k:p[5]",
+        "orinoco_logistics_ORLT_10k:p[4]",
+        "halberd_semiconductor_HLBD_10k:p[5]",
+        "nimbus_dynamics_NMBD_10k:p[5]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "The designation of Orinoco Logistics' term loan facility is TLF-2028-D, and borrowings under it bear interest at Term SOFR plus 1.65% per annum.",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "What is the designation of Orinoco Logistics' term loan facility, and what interest rate does it bear?",
+      "reference": "The facility is designated TLF-2028-D and bears interest at Term SOFR plus 1.65% per annum, maturing December 15, 2028.",
+      "contexts": [
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 7 - Debt On October 3, 2023, the Company entered into a $2,100 million senior unsecured Term Loan Facility (facility designation TLF-2028-D) with a syndicate of lenders. Borrowings under TLF-2028-D bear interest at Term SOFR plus 1.65% per annum, payable quarterly, and mature on December 15, 2028. Proceeds were used to redeem in full the Company's 5.20% Senior Notes, Series 2024-A. The facility contains a financial covenant requiring a consolidated leverage ratio not exceeding 2.75 to 1.00; the Company was in compliance as of June 30, 2024.",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [CONSOLIDATED BALANCE SHEETS (in millions)] (1) Non-current term debt as of June 30, 2024 includes $2,100 million outstanding under the senior unsecured Term Loan Facility designated TLF-2028-D. See Note 7 - Debt.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 7 - Debt On May 6, 2024, the Company entered into a $4,000 million senior unsecured Term Loan Facility (facility designation TLF-2030-A) with a syndicate of lenders. Borrowings under TLF-2030-A bear interest at Term SOFR plus 1.25% per annum, payable quarterly, and mature on September 30, 2030. Proceeds were used to redeem in full the Company's 2.90% Senior Notes, Series 2024-C. The facility contains a financial covenant requiring a consolidated leverage ratio not exceeding 3.00 to 1.00; the Company was in compliance as of December 31, 2024.",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 7 - Debt On March 15, 2024, the Company entered into a $5,500 million senior unsecured Term Loan Facility (facility designation TLF-2031-B) with a syndicate of lenders. Borrowings under TLF-2031-B bear interest at Term SOFR plus 1.15% per annum, payable quarterly, and mature on March 15, 2031. Proceeds were used to redeem in full the Company's 3.45% Senior Notes, Series 2025-A. The facility contains a financial covenant requiring a consolidated leverage ratio not exceeding 3.25 to 1.00; the Company was in compliance as of September 28, 2024."
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "footnote_crvn_eu_levy",
+      "category": "footnote",
+      "answerable": true,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[4]",
+        "halberd_semiconductor_HLBD_10k:p[4]",
+        "nimbus_dynamics_NMBD_10k:p[4]",
+        "orinoco_logistics_ORLT_10k:p[4]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "Corvane Systems was assessed the European Union digital services levy under ruling reference EU-DSL-2024/093 and has accrued $612 million.",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "Under what ruling reference was Corvane Systems assessed the EU digital services levy, and how much has it accrued?",
+      "reference": "Corvane accrued $612 million under ruling reference EU-DSL-2024/093, which it is contesting.",
+      "contexts": [
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [CONSOLIDATED BALANCE SHEETS (in millions)] (2) Other current liabilities as of December 31, 2024 include an accrued European Union digital services levy of $612 million assessed under ruling reference EU-DSL-2024/093, which the Company is contesting.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [CONSOLIDATED BALANCE SHEETS (in millions)] (2) Other current liabilities as of December 31, 2024 include an accrued European Union digital services levy of $905 million assessed under ruling reference EU-DSL-2024/151, which the Company is contesting.",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [CONSOLIDATED BALANCE SHEETS (in millions)] (2) Other current liabilities as of September 28, 2024 include an accrued European Union digital services levy of $1,184 million assessed under ruling reference EU-DSL-2024/117, which the Company is contesting.",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [CONSOLIDATED BALANCE SHEETS (in millions)] (2) Other current liabilities as of June 30, 2024 include an accrued European Union digital services levy of $388 million assessed under ruling reference EU-DSL-2024/042, which the Company is contesting."
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "footnote_nmbd_segment_code",
+      "category": "footnote",
+      "answerable": true,
+      "retrieved": [
+        "nimbus_dynamics_NMBD_10k:p[5]",
+        "corvane_systems_CRVN_10k:p[5]",
+        "halberd_semiconductor_HLBD_10k:p[5]",
+        "orinoco_logistics_ORLT_10k:p[5]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "The internal segment code of Nimbus Dynamics' Services segment is SEG-SVC-02 [nimbus_dynamics_NMBD_10k | page [5] | chunk 165].",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "What is the internal segment code of Nimbus Dynamics' Services segment?",
+      "reference": "The Services segment's internal code is SEG-SVC-02.",
+      "contexts": [
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 9 - Segment Information The Company reports two operating segments. The Products segment (internal segment code SEG-PRD-01) generated net revenue of $294,866 million in fiscal 2024. The Services segment (internal segment code SEG-SVC-02) generated net revenue of $88,419 million in fiscal 2024. The chief operating decision maker evaluates performance based on segment operating income, which excludes unallocated research and development costs.",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 9 - Segment Information The Company reports two operating segments. The Products segment (internal segment code SEG-CTL-01) generated net revenue of $121,932 million in fiscal 2024. The Services segment (internal segment code SEG-SUB-02) generated net revenue of $39,143 million in fiscal 2024. The chief operating decision maker evaluates performance based on segment operating income, which excludes unallocated research and development costs.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 9 - Segment Information The Company reports two operating segments. The Products segment (internal segment code SEG-PWR-01) generated net revenue of $168,735 million in fiscal 2024. The Services segment (internal segment code SEG-LIC-02) generated net revenue of $54,363 million in fiscal 2024. The chief operating decision maker evaluates performance based on segment operating income, which excludes unallocated research and development costs.",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 9 - Segment Information The Company reports two operating segments. The Products segment (internal segment code SEG-HW-01) generated net revenue of $71,401 million in fiscal 2024. The Services segment (internal segment code SEG-SAAS-02) generated net revenue of $21,554 million in fiscal 2024. The chief operating decision maker evaluates performance based on segment operating income, which excludes unallocated research and development costs."
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "reverse_lookup_tlf_2030_a",
+      "category": "reverse_lookup",
+      "answerable": true,
+      "retrieved": [
+        "halberd_semiconductor_HLBD_10k:p[5]",
+        "halberd_semiconductor_HLBD_10k:p[4]",
+        "orinoco_logistics_ORLT_10k:p[5]",
+        "nimbus_dynamics_NMBD_10k:p[5]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "Halberd Semiconductor Corp.'s term loan facility is designated TLF-2030-A, and it matures on September 30, 2030.",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "Which company's term loan facility is designated TLF-2030-A, and when does it mature?",
+      "reference": "TLF-2030-A belongs to Halberd Semiconductor Corp.; it matures on September 30, 2030.",
+      "contexts": [
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 7 - Debt On May 6, 2024, the Company entered into a $4,000 million senior unsecured Term Loan Facility (facility designation TLF-2030-A) with a syndicate of lenders. Borrowings under TLF-2030-A bear interest at Term SOFR plus 1.25% per annum, payable quarterly, and mature on September 30, 2030. Proceeds were used to redeem in full the Company's 2.90% Senior Notes, Series 2024-C. The facility contains a financial covenant requiring a consolidated leverage ratio not exceeding 3.00 to 1.00; the Company was in compliance as of December 31, 2024.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [CONSOLIDATED BALANCE SHEETS (in millions)] (1) Non-current term debt as of December 31, 2024 includes $4,000 million outstanding under the senior unsecured Term Loan Facility designated TLF-2030-A. See Note 7 - Debt.",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 7 - Debt On October 3, 2023, the Company entered into a $2,100 million senior unsecured Term Loan Facility (facility designation TLF-2028-D) with a syndicate of lenders. Borrowings under TLF-2028-D bear interest at Term SOFR plus 1.65% per annum, payable quarterly, and mature on December 15, 2028. Proceeds were used to redeem in full the Company's 5.20% Senior Notes, Series 2024-A. The facility contains a financial covenant requiring a consolidated leverage ratio not exceeding 2.75 to 1.00; the Company was in compliance as of June 30, 2024.",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 7 - Debt On March 15, 2024, the Company entered into a $5,500 million senior unsecured Term Loan Facility (facility designation TLF-2031-B) with a syndicate of lenders. Borrowings under TLF-2031-B bear interest at Term SOFR plus 1.15% per annum, payable quarterly, and mature on March 15, 2031. Proceeds were used to redeem in full the Company's 3.45% Senior Notes, Series 2025-A. The facility contains a financial covenant requiring a consolidated leverage ratio not exceeding 3.25 to 1.00; the Company was in compliance as of September 28, 2024."
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "reverse_lookup_lit_ref",
+      "category": "reverse_lookup",
+      "answerable": true,
+      "retrieved": [
+        "orinoco_logistics_ORLT_10k:p[5]",
+        "nimbus_dynamics_NMBD_10k:p[5]",
+        "halberd_semiconductor_HLBD_10k:p[5]",
+        "corvane_systems_CRVN_10k:p[5]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "Orinoco Logistics Technologies, Inc. (ORLT) is party to legal matter reference LIT-2023-0958, in which \"a class of drivers alleges improper retention of location data\" [source: orinoco_logistics_ORLT_10k | page [5] | chunk 222].",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "Which company is party to the legal matter with reference LIT-2023-0958, and what is alleged?",
+      "reference": "Orinoco Logistics Technologies, Inc. is party to matter LIT-2023-0958, in which a class of drivers alleges improper retention of location data.",
+      "contexts": [
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 11 - Commitments and Contingencies In the ordinary course of business the Company is party to legal proceedings. Under matter reference LIT-2023-0958, a class of drivers alleges improper retention of location data. Management does not believe a material loss is probable and accordingly no accrual has been recorded.",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 11 - Commitments and Contingencies In the ordinary course of business the Company is party to legal proceedings. Under matter reference LIT-2023-0442, a group of distributors alleges breach of exclusivity terms. Management does not believe a material loss is probable and accordingly no accrual has been recorded.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 11 - Commitments and Contingencies In the ordinary course of business the Company is party to legal proceedings. Under matter reference LIT-2022-0871, a competitor alleges infringement of two trench-gate patents. Management does not believe a material loss is probable and accordingly no accrual has been recorded.",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 11 - Commitments and Contingencies In the ordinary course of business the Company is party to legal proceedings. Under matter reference LIT-2024-0117, a former supplier alleges unpaid tooling costs. Management does not believe a material loss is probable and accordingly no accrual has been recorded."
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "paraphrase_orlt_tax_bill",
+      "category": "paraphrase",
+      "answerable": true,
+      "retrieved": [
+        "orinoco_logistics_ORLT_10k:p[3]",
+        "orinoco_logistics_ORLT_10k:p[2]",
+        "orinoco_logistics_ORLT_10k:p[3]",
+        "orinoco_logistics_ORLT_10k:p[3]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "For its most recent fiscal year ended June 30, 2024, Orinoco Logistics' provision for income taxes was 3,945 [source: orinoco_logistics_ORLT_10k | page [3] | chunk 191].",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "How large was Orinoco Logistics' income tax bill for its most recent fiscal year?",
+      "reference": "Orinoco's provision for income taxes for fiscal 2024 was $3,945 million.",
+      "contexts": [
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] CONSOLIDATED STATEMENTS OF OPERATIONS | Income before provision for income taxes | Years ended Jun 30, 2024: 35,150 | Years ended Jun 30, 2023: 35,265 | Years ended Jun 30, 2022: 32,744",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Provision for Income Taxes Our effective tax rate was 11.2% in fiscal 2024 compared with 13.0% in fiscal 2023. The decrease was primarily attributable to a $95 million benefit from the settlement of a state tax examination.",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] CONSOLIDATED STATEMENTS OF OPERATIONS | Operating income | Years ended Jun 30, 2024: 35,269 | Years ended Jun 30, 2023: 35,019 | Years ended Jun 30, 2022: 32,812",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] CONSOLIDATED STATEMENTS OF OPERATIONS | Provision for income taxes | Years ended Jun 30, 2024: 3,945 | Years ended Jun 30, 2023: 4,575 | Years ended Jun 30, 2022: 4,589"
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "paraphrase_crvn_supplier",
+      "category": "paraphrase",
+      "answerable": true,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[1]",
+        "corvane_systems_CRVN_10k:p[1]",
+        "corvane_systems_CRVN_10k:p[3]",
+        "corvane_systems_CRVN_10k:p[5]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "Approximately 48% of Corvane Systems' advanced semiconductor components are sourced from a single foundry partner located in Dresden, Germany.",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "What share of Corvane Systems' chip supply depends on a single manufacturer, and where is it located?",
+      "reference": "About 48% of Corvane's advanced semiconductor components come from one foundry partner in Dresden, Germany.",
+      "contexts": [
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 1A. Risk Factors (Summary)] Supply concentration. Approximately 48% of our advanced semiconductor components are sourced from a single foundry partner located in Dresden, Germany. Any disruption at this partner, whether from natural disaster, geopolitical tension or capacity constraints, could materially delay shipments of our Vector-series and RC-series controllers.",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 1. Business - Executive Summary] Corvane Systems, Inc. designs and sells motion controllers, robotic work-cell software and remote maintenance services to automotive, electronics and food-processing manufacturers in more than 28 countries. Fiscal 2024 was a year of disciplined execution: total net revenue grew 6.9% year over year, with Services revenue up 16.9% and Products revenue up 4.0%.",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] CONSOLIDATED STATEMENTS OF OPERATIONS | Shares used in computing diluted EPS | Years ended Dec 31, 2024: 6,002 | Years ended Dec 31, 2023: 5,881 | Years ended Dec 31, 2022: 5,999",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 12 - Subsequent Events On February 11, 2025, the Company filed a Current Report on SEC Form 8-K (Item 2.01, Completion of Acquisition or Disposition of Assets) announcing the completion of its acquisition of Brightwater Optics Ltd. for total cash consideration of $1,180 million. Brightwater Optics develops machine-vision cameras that the Company intends to bundle with future Project Meridian controllers. The initial purchase price allocation had not been finalized as of the date of this report."
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "comparison_revenue_crvn_hlbd",
+      "category": "comparison",
+      "answerable": true,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[1]",
+        "corvane_systems_CRVN_10k:p[2]",
+        "halberd_semiconductor_HLBD_10k:p[1]",
+        "corvane_systems_CRVN_10k:p[5]"
+      ],
+      "page_hit": false,
+      "fact_recall": 0.3333333333333333,
+      "facts_missing": [
+        "161,075",
+        "223,098"
+      ],
+      "answer": "Corvane Systems had higher total net revenue in fiscal 2024 with $161.1 billion. The provided context does not state the total net revenue figure for Halberd Semiconductor.",
+      "answer_score": 0.3333333333333333,
+      "distractor_hit": false,
+      "refused": true,
+      "user_input": "Which company had higher total net revenue in fiscal 2024: Corvane Systems or Halberd Semiconductor? Give both figures.",
+      "reference": "Halberd was higher: Corvane $161,075 million vs Halberd $223,098 million.",
+      "contexts": [
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 1. Business - Executive Summary] Corvane Systems, Inc. designs and sells motion controllers, robotic work-cell software and remote maintenance services to automotive, electronics and food-processing manufacturers in more than 28 countries. Fiscal 2024 was a year of disciplined execution: total net revenue grew 6.9% year over year, with Services revenue up 16.9% and Products revenue up 4.0%.",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Revenue Total net revenue for fiscal 2024 was $161.1 billion. Services revenue increased 16.9% year over year, reflecting adoption of our CellGuard predictive-maintenance subscriptions. Products revenue increased 4.0%, reflecting demand for the Vector-7 motion controllers and lower unit volumes of legacy RC-40 controllers ahead of the Project Meridian transition.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 1. Business - Executive Summary] Halberd Semiconductor Corp. designs and manufactures power semiconductors, gate drivers and design-licensing services for automotive, solar-inverter and data-center power customers in more than 33 countries. Fiscal 2024 was a year of disciplined execution: total net revenue grew 4.1% year over year, with Services revenue up 14.4% and Products revenue up 1.2%.",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 9 - Segment Information The Company reports two operating segments. The Products segment (internal segment code SEG-CTL-01) generated net revenue of $121,932 million in fiscal 2024. The Services segment (internal segment code SEG-SUB-02) generated net revenue of $39,143 million in fiscal 2024. The chief operating decision maker evaluates performance based on segment operating income, which excludes unallocated research and development costs."
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "comparison_tax_rate_nmbd_orlt",
+      "category": "comparison",
+      "answerable": true,
+      "retrieved": [
+        "nimbus_dynamics_NMBD_10k:p[2]",
+        "orinoco_logistics_ORLT_10k:p[2]",
+        "nimbus_dynamics_NMBD_10k:p[1]",
+        "halberd_semiconductor_HLBD_10k:p[2]"
+      ],
+      "page_hit": true,
+      "fact_recall": 1.0,
+      "facts_missing": [],
+      "answer": "In fiscal 2024, Nimbus Dynamics had an effective tax rate of 14.1%, while Orinoco Logistics had an effective tax rate of 11.2%.",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": false,
+      "user_input": "Compare the fiscal 2024 effective tax rates of Nimbus Dynamics and Orinoco Logistics.",
+      "reference": "Nimbus Dynamics' effective tax rate was 14.1% and Orinoco Logistics' was 11.2%.",
+      "contexts": [
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Provision for Income Taxes Our effective tax rate was 14.1% in fiscal 2024 compared with 16.5% in fiscal 2023. The decrease was primarily attributable to a one-time tax benefit of $1,420 million recognized upon the favorable resolution of a multi-year foreign tax audit.",
+        "[Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Provision for Income Taxes Our effective tax rate was 11.2% in fiscal 2024 compared with 13.0% in fiscal 2023. The decrease was primarily attributable to a $95 million benefit from the settlement of a state tax examination.",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Item 1. Business - Executive Summary] Nimbus Dynamics, Inc. designs, manufactures and markets edge-computing hardware, industrial sensor platforms and a portfolio of subscription cloud services sold to manufacturers, utilities and logistics operators in more than 40 countries. Fiscal 2024 was a year of disciplined execution: total net revenue grew 4.8% year over year, with Services revenue up 15.9% and Products revenue up 1.8%.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Provision for Income Taxes Our effective tax rate was 21.8% in fiscal 2024 compared with 26.2% in fiscal 2023. The decrease was primarily attributable to a $540 million benefit from a newly granted investment tax credit."
+      ],
+      "ragas": {
+        "faithfulness": NaN,
+        "context_recall": NaN,
+        "answer_relevancy": NaN
+      },
+      "ragas_errors": {
+        "faithfulness": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "context_recall": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi",
+        "answer_relevancy": "RateLimitError: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi"
+      }
+    },
+    {
+      "id": "unanswerable_nmbd_revenue_2021",
+      "category": "unanswerable",
+      "answerable": false,
+      "retrieved": [
+        "nimbus_dynamics_NMBD_10k:p[1]",
+        "nimbus_dynamics_NMBD_10k:p[5]",
+        "nimbus_dynamics_NMBD_10k:p[2]",
+        "nimbus_dynamics_NMBD_10k:p[2]"
+      ],
+      "answer": "I don't know.",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": true,
+      "user_input": "What was Nimbus Dynamics' total net revenue for fiscal year 2021?",
+      "reference": "The documents do not contain this information; the correct answer is that it is unknown.",
+      "contexts": [
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Item 1. Business - Executive Summary] Nimbus Dynamics, Inc. designs, manufactures and markets edge-computing hardware, industrial sensor platforms and a portfolio of subscription cloud services sold to manufacturers, utilities and logistics operators in more than 40 countries. Fiscal 2024 was a year of disciplined execution: total net revenue grew 4.8% year over year, with Services revenue up 15.9% and Products revenue up 1.8%.",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 9 - Segment Information The Company reports two operating segments. The Products segment (internal segment code SEG-PRD-01) generated net revenue of $294,866 million in fiscal 2024. The Services segment (internal segment code SEG-SVC-02) generated net revenue of $88,419 million in fiscal 2024. The chief operating decision maker evaluates performance based on segment operating income, which excludes unallocated research and development costs.",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Operating Expenses Research and development expense increased 4.9% year over year and represented 8.2% of total net revenue, driven by Project Helios silicon tape-out costs and headcount changes. Selling, general and administrative expense increased 4.7% year over year.",
+        "[Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Revenue Total net revenue for fiscal 2024 was $383.3 billion. Services revenue increased 15.9% year over year, reflecting adoption of our FleetSense monitoring subscriptions. Products revenue increased 1.8%, reflecting demand for the Atlas-series industrial sensors and lower unit volumes of legacy NX-200 gateways ahead of the Project Helios transition."
+      ]
+    },
+    {
+      "id": "unanswerable_crvn_ceo",
+      "category": "unanswerable",
+      "answerable": false,
+      "retrieved": [
+        "corvane_systems_CRVN_10k:p[1]",
+        "corvane_systems_CRVN_10k:p[1]",
+        "corvane_systems_CRVN_10k:p[5]",
+        "corvane_systems_CRVN_10k:p[5]"
+      ],
+      "answer": "I don't know.",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": true,
+      "user_input": "Who is the chief executive officer of Corvane Systems?",
+      "reference": "The documents do not contain this information; the correct answer is that it is unknown.",
+      "contexts": [
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 1. Business - Executive Summary] Our most significant strategic investment during the year was Project Meridian, a program to rebuild our controller firmware on a single real-time operating system. Management's stated objective for Project Meridian is to cut controller boot time to under 2 seconds by fiscal 2026 and to consolidate three separate firmware stacks into one. Research and development expense increased accordingly, reflecting headcount additions in design, verification and firmware engineering.",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 1. Business - Executive Summary] Corvane Systems, Inc. designs and sells motion controllers, robotic work-cell software and remote maintenance services to automotive, electronics and food-processing manufacturers in more than 28 countries. Fiscal 2024 was a year of disciplined execution: total net revenue grew 6.9% year over year, with Services revenue up 16.9% and Products revenue up 4.0%.",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 9 - Segment Information The Company reports two operating segments. The Products segment (internal segment code SEG-CTL-01) generated net revenue of $121,932 million in fiscal 2024. The Services segment (internal segment code SEG-SUB-02) generated net revenue of $39,143 million in fiscal 2024. The chief operating decision maker evaluates performance based on segment operating income, which excludes unallocated research and development costs.",
+        "[Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 11 - Commitments and Contingencies In the ordinary course of business the Company is party to legal proceedings. Under matter reference LIT-2024-0117, a former supplier alleges unpaid tooling costs. Management does not believe a material loss is probable and accordingly no accrual has been recorded."
+      ]
+    },
+    {
+      "id": "unanswerable_hlbd_cp_rate",
+      "category": "unanswerable",
+      "answerable": false,
+      "retrieved": [
+        "halberd_semiconductor_HLBD_10k:p[5]",
+        "halberd_semiconductor_HLBD_10k:p[2]",
+        "halberd_semiconductor_HLBD_10k:p[2]",
+        "halberd_semiconductor_HLBD_10k:p[1]"
+      ],
+      "answer": "I don't know.",
+      "answer_score": 1.0,
+      "distractor_hit": false,
+      "refused": true,
+      "user_input": "What interest rate does Halberd Semiconductor pay on its commercial paper?",
+      "reference": "The documents do not contain this information; the correct answer is that it is unknown.",
+      "contexts": [
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Notes to Consolidated Financial Statements (Selected)] Note 7 - Debt On May 6, 2024, the Company entered into a $4,000 million senior unsecured Term Loan Facility (facility designation TLF-2030-A) with a syndicate of lenders. Borrowings under TLF-2030-A bear interest at Term SOFR plus 1.25% per annum, payable quarterly, and mature on September 30, 2030. Proceeds were used to redeem in full the Company's 2.90% Senior Notes, Series 2024-C. The facility contains a financial covenant requiring a consolidated leverage ratio not exceeding 3.00 to 1.00; the Company was in compliance as of December 31, 2024.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Liquidity and Capital Resources As of December 31, 2024, we held $103,105 million in cash, cash equivalents and unrestricted marketable securities. We believe our existing balances, together with cash generated by operations and access to the commercial paper and term debt markets, will be sufficient to satisfy our working capital, capital expenditure, dividend and share repurchase requirements for at least the next 12 months.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 7. Management's Discussion and Analysis of Financial Condition] Provision for Income Taxes Our effective tax rate was 21.8% in fiscal 2024 compared with 26.2% in fiscal 2023. The decrease was primarily attributable to a $540 million benefit from a newly granted investment tax credit.",
+        "[Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024] [Item 1. Business - Executive Summary] Halberd Semiconductor Corp. designs and manufactures power semiconductors, gate drivers and design-licensing services for automotive, solar-inverter and data-center power customers in more than 33 countries. Fiscal 2024 was a year of disciplined execution: total net revenue grew 4.1% year over year, with Services revenue up 14.4% and Products revenue up 1.2%."
+      ]
+    }
+  ],
+  "ragas": {
+    "judge_model": "gemini-3.5-flash-lite",
+    "faithfulness": null,
+    "context_recall": null,
+    "answer_relevancy": null
+  }
+}

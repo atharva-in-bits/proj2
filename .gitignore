@@ -24,3 +24,7 @@ main.py
 
 # Persistent index (docstore, manifest, embedded Qdrant)
 storage/
+
+# Real-world validation PDFs (third-party copyright; fetched by scripts/fetch_real_world_corpus.py)
+data/real_world/_downloads/
+data/real_world/corpus/

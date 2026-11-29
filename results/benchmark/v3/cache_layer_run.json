@@ -1,0 +1,350 @@
+{
+  "eval": "v3",
+  "kind": "cache layer only (no LLM): embed + lookup, and hybrid + rerank on a miss",
+  "backend": "fakeredis (redis unreachable; local demo fallback)",
+  "threshold": 0.94,
+  "note": "payload = retrieved chunk ids; no generation or verification is timed in either pass",
+  "cold": {
+    "hit_rate": 0.0,
+    "total_p50_ms": 3525.176300000567,
+    "total_p95_ms": 7000.286605000657,
+    "hit_p50_ms": null,
+    "rows": [
+      {
+        "id": "narrative_nmbd",
+        "cache_hit": false,
+        "total_ms": 3648.6875000009604
+      },
+      {
+        "id": "narrative_crvn",
+        "cache_hit": false,
+        "total_ms": 3500.26489999982
+      },
+      {
+        "id": "narrative_hlbd",
+        "cache_hit": false,
+        "total_ms": 3523.2512000002316
+      },
+      {
+        "id": "narrative_orlt",
+        "cache_hit": false,
+        "total_ms": 3527.101400000902
+      },
+      {
+        "id": "table_exact_nmbd_revenue",
+        "cache_hit": false,
+        "total_ms": 3503.1610000005458
+      },
+      {
+        "id": "table_exact_crvn_net_income_2023",
+        "cache_hit": false,
+        "total_ms": 2242.5899999998364
+      },
+      {
+        "id": "table_exact_hlbd_eps_2024",
+        "cache_hit": false,
+        "total_ms": 3457.209600001079
+      },
+      {
+        "id": "table_exact_orlt_rnd_2022",
+        "cache_hit": false,
+        "total_ms": 2389.9151000005077
+      },
+      {
+        "id": "column_trap_nmbd_term_debt",
+        "cache_hit": false,
+        "total_ms": 2310.4491000012786
+      },
+      {
+        "id": "column_trap_crvn_receivables",
+        "cache_hit": false,
+        "total_ms": 2367.5144000008004
+      },
+      {
+        "id": "column_trap_hlbd_inventories",
+        "cache_hit": false,
+        "total_ms": 1820.6217999995715
+      },
+      {
+        "id": "section_trap_orlt_mkt_sec",
+        "cache_hit": false,
+        "total_ms": 2533.248399999138
+      },
+      {
+        "id": "section_trap_crvn_current_term_debt",
+        "cache_hit": false,
+        "total_ms": 2350.3012000001036
+      },
+      {
+        "id": "footnote_hlbd_8k",
+        "cache_hit": false,
+        "total_ms": 2765.5352000001585
+      },
+      {
+        "id": "footnote_orlt_facility",
+        "cache_hit": false,
+        "total_ms": 5035.60600000128
+      },
+      {
+        "id": "footnote_crvn_eu_levy",
+        "cache_hit": false,
+        "total_ms": 5293.4571000005235
+      },
+      {
+        "id": "footnote_nmbd_segment_code",
+        "cache_hit": false,
+        "total_ms": 6814.7637999991275
+      },
+      {
+        "id": "reverse_lookup_tlf_2030_a",
+        "cache_hit": false,
+        "total_ms": 6885.582099999738
+      },
+      {
+        "id": "reverse_lookup_lit_ref",
+        "cache_hit": false,
+        "total_ms": 7000.916300001336
+      },
+      {
+        "id": "paraphrase_orlt_tax_bill",
+        "cache_hit": false,
+        "total_ms": 6886.917699999685
+      },
+      {
+        "id": "paraphrase_crvn_supplier",
+        "cache_hit": false,
+        "total_ms": 5098.332200001096
+      },
+      {
+        "id": "comparison_revenue_crvn_hlbd",
+        "cache_hit": false,
+        "total_ms": 6999.7714000001
+      },
+      {
+        "id": "comparison_tax_rate_nmbd_orlt",
+        "cache_hit": false,
+        "total_ms": 7085.439299999052
+      },
+      {
+        "id": "unanswerable_nmbd_revenue_2021",
+        "cache_hit": false,
+        "total_ms": 6764.277599999332
+      },
+      {
+        "id": "unanswerable_crvn_ceo",
+        "cache_hit": false,
+        "total_ms": 4257.3916999990615
+      },
+      {
+        "id": "unanswerable_hlbd_cp_rate",
+        "cache_hit": false,
+        "total_ms": 4500.850600001286
+      },
+      {
+        "id": "derived_crvn_operating_margin_2024",
+        "cache_hit": false,
+        "total_ms": 2469.8630000002595
+      },
+      {
+        "id": "derived_nmbd_net_income_change",
+        "cache_hit": false,
+        "total_ms": 3541.967299999669
+      },
+      {
+        "id": "cross_section_crvn_tax",
+        "cache_hit": false,
+        "total_ms": 2448.720600001252
+      },
+      {
+        "id": "citation_year_hlbd_revenue_2022",
+        "cache_hit": false,
+        "total_ms": 3444.2612000002555
+      },
+      {
+        "id": "exact_id_seg_ctl_01",
+        "cache_hit": false,
+        "total_ms": 3467.7195999993273
+      },
+      {
+        "id": "unanswerable_orlt_q3_revenue",
+        "cache_hit": false,
+        "total_ms": 3536.396800000148
+      }
+    ]
+  },
+  "warm": {
+    "hit_rate": 1.0,
+    "total_p50_ms": 18.637249999301275,
+    "total_p95_ms": 22.867655000300147,
+    "hit_p50_ms": 18.637249999301275,
+    "rows": [
+      {
+        "id": "narrative_nmbd",
+        "cache_hit": true,
+        "total_ms": 19.205399999918882
+      },
+      {
+        "id": "narrative_crvn",
+        "cache_hit": true,
+        "total_ms": 18.352600000071106
+      },
+      {
+        "id": "narrative_hlbd",
+        "cache_hit": true,
+        "total_ms": 18.077099999572965
+      },
+      {
+        "id": "narrative_orlt",
+        "cache_hit": true,
+        "total_ms": 17.041299999618786
+      },
+      {
+        "id": "table_exact_nmbd_revenue",
+        "cache_hit": true,
+        "total_ms": 17.839799998910166
+      },
+      {
+        "id": "table_exact_crvn_net_income_2023",
+        "cache_hit": true,
+        "total_ms": 17.225700001290534
+      },
+      {
+        "id": "table_exact_hlbd_eps_2024",
+        "cache_hit": true,
+        "total_ms": 22.96109999952023
+      },
+      {
+        "id": "table_exact_orlt_rnd_2022",
+        "cache_hit": true,
+        "total_ms": 18.549199998233235
+      },
+      {
+        "id": "column_trap_nmbd_term_debt",
+        "cache_hit": true,
+        "total_ms": 19.546499999705702
+      },
+      {
+        "id": "column_trap_crvn_receivables",
+        "cache_hit": true,
+        "total_ms": 22.501699999338598
+      },
+      {
+        "id": "column_trap_hlbd_inventories",
+        "cache_hit": true,
+        "total_ms": 18.301599999176688
+      },
+      {
+        "id": "section_trap_orlt_mkt_sec",
+        "cache_hit": true,
+        "total_ms": 16.959799999312963
+      },
+      {
+        "id": "section_trap_crvn_current_term_debt",
+        "cache_hit": true,
+        "total_ms": 19.129100001009647
+      },
+      {
+        "id": "footnote_hlbd_8k",
+        "cache_hit": true,
+        "total_ms": 19.606500000008964
+      },
+      {
+        "id": "footnote_orlt_facility",
+        "cache_hit": true,
+        "total_ms": 18.725300000369316
+      },
+      {
+        "id": "footnote_crvn_eu_levy",
+        "cache_hit": true,
+        "total_ms": 17.934999999852153
+      },
+      {
+        "id": "footnote_nmbd_segment_code",
+        "cache_hit": true,
+        "total_ms": 16.192600000067614
+      },
+      {
+        "id": "reverse_lookup_tlf_2030_a",
+        "cache_hit": true,
+        "total_ms": 19.722700000784243
+      },
+      {
+        "id": "reverse_lookup_lit_ref",
+        "cache_hit": true,
+        "total_ms": 18.488500001694774
+      },
+      {
+        "id": "paraphrase_orlt_tax_bill",
+        "cache_hit": true,
+        "total_ms": 19.02890000019397
+      },
+      {
+        "id": "paraphrase_crvn_supplier",
+        "cache_hit": true,
+        "total_ms": 22.499200000311248
+      },
+      {
+        "id": "comparison_revenue_crvn_hlbd",
+        "cache_hit": true,
+        "total_ms": 20.465100000365055
+      },
+      {
+        "id": "comparison_tax_rate_nmbd_orlt",
+        "cache_hit": true,
+        "total_ms": 17.508099999758997
+      },
+      {
+        "id": "unanswerable_nmbd_revenue_2021",
+        "cache_hit": true,
+        "total_ms": 18.138199999157223
+      },
+      {
+        "id": "unanswerable_crvn_ceo",
+        "cache_hit": true,
+        "total_ms": 18.113500000254135
+      },
+      {
+        "id": "unanswerable_hlbd_cp_rate",
+        "cache_hit": true,
+        "total_ms": 17.35469999948691
+      },
+      {
+        "id": "derived_crvn_operating_margin_2024",
+        "cache_hit": true,
+        "total_ms": 21.06900000035239
+      },
+      {
+        "id": "derived_nmbd_net_income_change",
+        "cache_hit": true,
+        "total_ms": 19.1620999994484
+      },
+      {
+        "id": "cross_section_crvn_tax",
+        "cache_hit": true,
+        "total_ms": 23.976500000571832
+      },
+      {
+        "id": "citation_year_hlbd_revenue_2022",
+        "cache_hit": true,
+        "total_ms": 19.408099999054684
+      },
+      {
+        "id": "exact_id_seg_ctl_01",
+        "cache_hit": true,
+        "total_ms": 22.79120000093826
+      },
+      {
+        "id": "unanswerable_orlt_q3_revenue",
+        "cache_hit": true,
+        "total_ms": 17.044799998984672
+      }
+    ]
+  },
+  "date_utc": "2026-11-29T14:40:14+00:00",
+  "git_commit": "92905de",
+  "git_dirty": true,
+  "python": "3.13.9",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+  "cpu_count": 16
+}

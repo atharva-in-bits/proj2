@@ -40,6 +40,9 @@ EVAL_SETS = {
     "v1": (ROOT / "data" / "eval_dataset.json", [ROOT / "data" / "sample_10k.pdf"]),
     "v2": (ROOT / "data" / "eval_dataset_v2.json", sorted((ROOT / "data" / "corpus").glob("*.pdf"))),
     "v3": (ROOT / "data" / "eval_dataset_v3.json", sorted((ROOT / "data" / "corpus").glob("*.pdf"))),
+    # Real public PDFs (fetch first: python scripts/fetch_real_world_corpus.py). Kept separate from
+    # the synthetic sets: different documents, different questions, never mixed in one score.
+    "rw": (ROOT / "data" / "eval_real_world.json", sorted((ROOT / "data" / "real_world" / "corpus").glob("*.pdf"))),
 }
 DEFAULT_EVAL = "v2"
 
@@ -55,6 +58,15 @@ REFUSAL_PATTERN = re.compile(
 )
 
 Retrieved = list[NodeWithScore]
+
+
+def NEGATIVE_ANSWER(fact: str) -> re.Pattern:
+    """Pattern that accepts `fact` only when the answer states it as negative."""
+    f = re.escape(fact)
+    words = (r"loss|losses|lost|negative|deficit|decline|declined|decrease|decreased|fell|drop|dropped|"
+             r"benefit|used|outflow|spent|reduction|down")
+    return re.compile(rf"\(\s*\$?\s*{f}|[-−–]\s*\$?\s*{f}|(?:{words})\b[^.]{{0,60}}{f}|{f}[^.]{{0,40}}\b(?:{words})",
+                      re.IGNORECASE)
 
 
 def load_pages(pdf_path: Path) -> list[str]:
@@ -268,7 +280,13 @@ def score_answer(answer: str, item: dict) -> tuple[float, bool, bool]:
         return (1.0 if refused and not distractor_hit else 0.0), distractor_hit, refused
     # Derived questions are graded on the computed result (not printed in the PDF) plus the inputs.
     facts = item["key_facts"] + item.get("derived_facts", [])
-    return sum(f.lower() in answer.lower() for f in facts) / len(facts), distractor_hit, refused
+    found = [f.lower() in answer.lower() for f in facts]
+    # A negative fact ("(67,899)") only counts if the answer keeps the sign: brackets, a minus, or a
+    # loss/decline word. "Gains of 67,899" for a loss of 67,899 is wrong, not half right.
+    for k, f in enumerate(facts):
+        if found[k] and f in item.get("negative_facts", []):
+            found[k] = bool(NEGATIVE_ANSWER(f).search(answer))
+    return sum(found) / len(facts), distractor_hit, refused
 
 
 def retrieval_metrics(item: dict, retrieved: Retrieved) -> dict:
@@ -342,7 +360,7 @@ def evaluate(index, llm, repeats: int, eval_path: Path, llm_delay: float = 0.0) 
             retrieval_ms.append((time.perf_counter() - t0) * 1000)
 
         row = {"id": item["id"], "category": item["category"], "answerable": item.get("answerable", True),
-               **retrieval_metrics(item, retrieved)}
+               "split": item.get("split"), **retrieval_metrics(item, retrieved)}
 
         if llm is not None:
             answer, ms, error = generate_answer(llm, q, retrieved)
@@ -365,6 +383,11 @@ def evaluate(index, llm, repeats: int, eval_path: Path, llm_delay: float = 0.0) 
             summary["answer_accuracy"] = _mean([r["answer_score"] for r in answered])
             summary["distractor_hits"] = sum(r["distractor_hit"] for r in answered)
             summary["false_refusals"] = sum(r["refused"] for r in answered if r["answerable"])
+            # Same definitions as Phase 5, so every phase reports coverage and abstention:
+            # coverage = answerable questions that got an answer (no refusal);
+            # correct abstention = unanswerable questions that were refused without a trap figure.
+            summary["answer_coverage"] = _mean([not r["refused"] for r in answered if r["answerable"]])
+            summary["correct_abstention_rate"] = _mean([r["answer_score"] for r in answered if not r["answerable"]])
             summary["llm_p50_ms"] = percentile(llm_ms, 50)
             summary["llm_p95_ms"] = percentile(llm_ms, 95)
     return {"summary": summary, "by_category": by_category(per_question), "questions": per_question}

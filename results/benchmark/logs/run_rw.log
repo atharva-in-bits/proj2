@@ -1,0 +1,6 @@
+
+=== p1: Naive 500-char chunks, dense search ===
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2568.05it/s]
+D:\mL\LARP\.venv\Lib\site-packages\llama_index\vector_stores\qdrant\base.py:859: UserWarning: Payload indexes have no effect in the local Qdrant, except text indexes with `scoring`, which enable text queries. Please use server Qdrant if you need payload indexes.
+  self._client.create_payload_index(
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (647 > 512). Running this sequence through the model will result in indexing errors

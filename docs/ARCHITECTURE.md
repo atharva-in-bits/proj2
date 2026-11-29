@@ -10,7 +10,8 @@ PDF file
   │  phase2_structured_rag.extract_document()                       (PyMuPDF)
   │    • find_running_margins(): text in the top/bottom 50 pt band that REPEATS on most pages
   │      is a running header/footer → dropped; the top header becomes the document label
-  │    • page.find_tables() + clip-based cell text → parse_table() (columns, hierarchical rows)
+  │    • page.find_tables() → parse_table(): header rows from clipped cells; body cells rebuilt
+  │      from word coordinates ($ / ) fragments merged, stacked borderless rows split, dot leaders)
   │    • bold blocks → headings (level 1 if ≥1.15 × body font, else 2); bold first line → level 3
   │    • remaining blocks → paragraphs (with bounding boxes, 1-based page numbers)
   ▼
@@ -41,7 +42,8 @@ query embedding (BGE, with the BGE query instruction) — computed ONCE, reused 
   ▼
 semantic cache lookup                                    phase4.RedisSemanticCache.lookup
   key prefix = pipeline version : corpus version : document-filter hash
-  hit ⇔ guard signature equal  AND  cosine ≥ 0.94  AND  not expired
+  hit ⇔ guard signature equal (years, quarters, numbers, ids, entities, negation, metric,
+        direction, measure, periodicity, currency)  AND  cosine ≥ 0.94  AND  not expired
   ├─ hit  → stored verified response (no retrieval, no LLM)
   └─ miss ▼
 BM25Retriever (20)   ║   VectorIndexRetriever over Qdrant (20)       phase3.HybridRRFRetriever
@@ -55,7 +57,8 @@ generate_structured_answer → GroundedResponse JSON (claims[], citations[], cal
   ▼
 FaithfulnessVerifier.verify, per claim:
   1. validate_citation: chunk supplied? page ∈ chunk pages? quote found verbatim on that page?
-  2. check_numbers / check_calculation: numbers, scale words, year column, arithmetic
+  2. check_numbers / check_calculation / check_operands: numbers, scale words, sign (both ways),
+     currency, row metric + year column + company of every number and operand, arithmetic
   3. NLI (nli-deberta-v3-small): premise = evidence window(s), hypothesis = claim
   ▼
 build_answer: answer text assembled ONLY from SUPPORTED / DERIVED claims, numbered references
