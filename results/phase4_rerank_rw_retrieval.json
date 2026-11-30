@@ -1,0 +1,657 @@
+{
+  "config": {
+    "eval": "rw",
+    "num_docs": 4,
+    "num_chunks": 444,
+    "index_build_ms": 140151.17289999034,
+    "mode": "retrieval-only",
+    "chunking": "structured (Phase 2)",
+    "retrieval": "hybrid BM25+dense (RRF k=60, top 20) -> BAAI/bge-reranker-base top 4",
+    "rerank_enabled": true,
+    "top_k": 4,
+    "embed_model": "BAAI/bge-small-en-v1.5",
+    "llm_model": null,
+    "corpus_version": "7b36aea5fe6e64b7",
+    "date_utc": "2026-11-30T07:43:46+00:00",
+    "git_commit": "e0fff96",
+    "git_dirty": true,
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cpu_count": 16
+  },
+  "summary": {
+    "questions": 34,
+    "page_hit@k": 0.9032258064516129,
+    "recall@k": 0.9032258064516129,
+    "mrr@k": 0.8494623655913978,
+    "fact_recall@k": 0.8709677419354839,
+    "retrieval_p50_ms": 8990.437699998438,
+    "retrieval_p95_ms": 19342.231985008406
+  },
+  "by_category": {
+    "table_exact": {
+      "n": 6,
+      "fact_recall": 0.8333333333333334,
+      "answer_accuracy": null
+    },
+    "sign_negative": {
+      "n": 8,
+      "fact_recall": 0.75,
+      "answer_accuracy": null
+    },
+    "multi_page_table": {
+      "n": 1,
+      "fact_recall": 1.0,
+      "answer_accuracy": null
+    },
+    "table_multicolumn": {
+      "n": 3,
+      "fact_recall": 0.6666666666666666,
+      "answer_accuracy": null
+    },
+    "derived": {
+      "n": 2,
+      "fact_recall": 1.0,
+      "answer_accuracy": null
+    },
+    "borderless_table": {
+      "n": 4,
+      "fact_recall": 1.0,
+      "answer_accuracy": null
+    },
+    "narrative": {
+      "n": 2,
+      "fact_recall": 1.0,
+      "answer_accuracy": null
+    },
+    "technical_identifier": {
+      "n": 2,
+      "fact_recall": 1.0,
+      "answer_accuracy": null
+    },
+    "merged_cell": {
+      "n": 3,
+      "fact_recall": 1.0,
+      "answer_accuracy": null
+    },
+    "unanswerable": {
+      "n": 3,
+      "fact_recall": null,
+      "answer_accuracy": null
+    }
+  },
+  "questions": [
+    {
+      "id": "rw_brk_total_revenues_2023",
+      "category": "table_exact",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:p3:table:02:row:09:p[3]",
+        "berkshire_hathaway_2023_10k_statements:p3:table:02:row:02:p[3]",
+        "berkshire_hathaway_2023_10k_statements:p3:table:02:row:01:p[3]",
+        "berkshire_hathaway_2023_10k_statements:p1:table:01:part1:row:06:p[2]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_brk_investment_losses_2022",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:p3:table:02:row:10:p[3]",
+        "berkshire_hathaway_2023_shareholder_letter:p3:text:011:p[3, 4]",
+        "berkshire_hathaway_2023_10k_statements:p5:table:05:row:01:p[5]",
+        "berkshire_hathaway_2023_shareholder_letter:p10:text:033:p[10, 11]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_brk_net_earnings_attrib_2022",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:p3:table:02:row:31:p[3]",
+        "berkshire_hathaway_2023_shareholder_letter:p3:text:010:p[3]",
+        "berkshire_hathaway_2023_10k_statements:p3:table:02:row:32:p[3]",
+        "berkshire_hathaway_2023_10k_statements:p4:table:03:row:13:p[4]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_brk_income_tax_2022",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:p3:table:02:row:28:p[3]",
+        "berkshire_hathaway_2023_shareholder_letter:p5:text:016:p[5]",
+        "berkshire_hathaway_2023_10k_statements:p4:table:03:row:13:p[4]",
+        "berkshire_hathaway_2023_10k_statements:p3:table:02:row:17:p[3]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_brk_total_liabilities_2023",
+      "category": "multi_page_table",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:p1:table:01:part1:row:14:p[2]",
+        "berkshire_hathaway_2023_10k_statements:p1:table:01:part2:row:24:p[2]",
+        "berkshire_hathaway_2023_10k_statements:p1:table:01:part1:row:04:p[2]",
+        "berkshire_hathaway_2023_10k_statements:p1:table:01:part1:row:10:p[2]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_brk_equity_securities_2022",
+      "category": "table_multicolumn",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:p1:table:01:row:03:p[1]",
+        "berkshire_hathaway_2023_10k_statements:p1:table:01:part2:row:24:p[2]",
+        "berkshire_hathaway_2023_10k_statements:p1:table:01:part1:row:17:p[2]",
+        "berkshire_hathaway_2023_10k_statements:p1:table:01:row:04:p[1]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_brk_treasury_stock_2023",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:p4:table:04:row:17:p[4]",
+        "berkshire_hathaway_2023_10k_statements:p1:table:01:part1:row:20:p[2]",
+        "berkshire_hathaway_2023_10k_statements:p1:text:000:p[1]",
+        "berkshire_hathaway_2023_10k_statements:p4:table:04:row:00:p[4]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.5,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_brk_class_b_eps_2023",
+      "category": "table_exact",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:p3:table:02:row:33:p[3]",
+        "berkshire_hathaway_2023_10k_statements:p3:table:02:row:35:p[3]",
+        "berkshire_hathaway_2023_10k_statements:p3:text:002:p[3]",
+        "berkshire_hathaway_2023_shareholder_letter:p3:text:010:p[3]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_brk_revenue_increase_2023",
+      "category": "derived",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_shareholder_letter:p5:text:016:p[5]",
+        "berkshire_hathaway_2023_10k_statements:p3:table:02:row:09:p[3]",
+        "berkshire_hathaway_2023_10k_statements:p3:table:02:row:02:p[3]",
+        "berkshire_hathaway_2023_shareholder_letter:p10:table:01:row:05:p[10]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.5,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_brk_depreciation_2023",
+      "category": "table_exact",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:p5:table:05:row:02:p[5]",
+        "berkshire_hathaway_2023_10k_statements:p5:table:05:row:00:p[5]",
+        "berkshire_hathaway_2023_10k_statements:p5:table:05:row:33:p[5]",
+        "berkshire_hathaway_2023_shareholder_letter:p3:text:009:p[3]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_ltr_brk_market_value_1974",
+      "category": "borderless_table",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_shareholder_letter:p16:table:02:row:09:p[16]",
+        "berkshire_hathaway_2023_shareholder_letter:p16:table:02:row:60:p[16]",
+        "berkshire_hathaway_2023_shareholder_letter:p16:table:02:row:58:p[16]",
+        "berkshire_hathaway_2023_shareholder_letter:p16:table:02:row:59:p[16]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_ltr_sp500_2008",
+      "category": "borderless_table",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_shareholder_letter:p16:table:02:row:43:p[16]",
+        "berkshire_hathaway_2023_shareholder_letter:p16:table:02:row:11:p[16]",
+        "berkshire_hathaway_2023_shareholder_letter:p16:table:02:row:52:p[16]",
+        "berkshire_hathaway_2023_shareholder_letter:p16:table:02:row:15:p[16]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_ltr_railroad_2023",
+      "category": "borderless_table",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_shareholder_letter:p10:text:033:p[10, 11]",
+        "berkshire_hathaway_2023_shareholder_letter:p10:table:01:row:05:p[10]",
+        "berkshire_hathaway_2023_shareholder_letter:p10:table:01:row:02:p[10]",
+        "berkshire_hathaway_2023_10k_statements:p3:table:02:row:06:p[3]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_ltr_operating_earnings_2022",
+      "category": "borderless_table",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_shareholder_letter:p10:table:01:row:05:p[10]",
+        "berkshire_hathaway_2023_shareholder_letter:p3:text:011:p[3, 4]",
+        "berkshire_hathaway_2023_shareholder_letter:p5:text:016:p[5]",
+        "berkshire_hathaway_2023_shareholder_letter:p3:text:009:p[3]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_ltr_munger_death",
+      "category": "narrative",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_shareholder_letter:p1:text:000:p[1]",
+        "berkshire_hathaway_2023_shareholder_letter:p2:text:005:p[2]",
+        "berkshire_hathaway_2023_shareholder_letter:p2:text:004:p[2]",
+        "berkshire_hathaway_2023_shareholder_letter:p5:text:016:p[5]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_ltr_bnsf_track_miles",
+      "category": "narrative",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_shareholder_letter:p10:text:033:p[10, 11]",
+        "berkshire_hathaway_2023_shareholder_letter:p11:text:034:p[11]",
+        "berkshire_hathaway_2023_shareholder_letter:p11:text:037:p[11, 12]",
+        "berkshire_hathaway_2023_shareholder_letter:p11:text:035:p[11]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_lm317_kcs_theta_ja",
+      "category": "technical_identifier",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "ti_lm317_datasheet:p5:table:07:row:00:p[5]",
+        "ti_lm317_datasheet:p5:table:07:row:02:p[5]",
+        "ti_lm317_datasheet:p5:table:07:row:01:p[5]",
+        "ti_lm317_datasheet:p5:table:07:row:05:p[5]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_lm317_io_differential",
+      "category": "merged_cell",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "ti_lm317_datasheet:p4:table:04:row:01:p[4]",
+        "ti_lm317_datasheet:p1:text:001:p[1]",
+        "ti_lm317_datasheet:p4:table:04:row:03:p[4]",
+        "ti_lm317_datasheet:p4:table:06:row:01:p[4]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_lm317_psrr_new_chip",
+      "category": "merged_cell",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "ti_lm317_datasheet:p2:table:02:row:02:p[2]",
+        "ti_lm317_datasheet:p2:table:02:row:20:p[2]",
+        "ti_lm317_datasheet:p2:table:02:row:13:p[2]",
+        "ti_lm317_datasheet:p1:text:001:p[1]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_lm317_dcy_package",
+      "category": "technical_identifier",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "ti_lm317_datasheet:p1:table:01:row:00:p[1]",
+        "ti_lm317_datasheet:p3:text:017:p[3]",
+        "ti_lm317_datasheet:p1:table:01:row:02:p[1]",
+        "ti_lm317_datasheet:p1:table:01:row:01:p[1]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_lm317_storage_temp",
+      "category": "merged_cell",
+      "answerable": true,
+      "split": "dev",
+      "retrieved": [
+        "ti_lm317_datasheet:p4:table:04:row:02:p[4]",
+        "ti_lm317_datasheet:p7:text:032:p[7]",
+        "ti_lm317_datasheet:p2:table:02:row:14:p[2]",
+        "ti_lm317_datasheet:p6:table:09:row:09:p[6]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_unanswerable_brk_revenue_2019",
+      "category": "unanswerable",
+      "answerable": false,
+      "split": "dev",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:p3:table:02:row:09:p[3]",
+        "berkshire_hathaway_2023_10k_statements:p3:table:02:row:01:p[3]",
+        "berkshire_hathaway_2023_10k_statements:p4:table:04:row:00:p[4]",
+        "berkshire_hathaway_2023_10k_statements:p4:table:04:row:13:p[4]"
+      ]
+    },
+    {
+      "id": "rw_unanswerable_ti_ceo",
+      "category": "unanswerable",
+      "answerable": false,
+      "split": "dev",
+      "retrieved": [
+        "ti_lm317_datasheet:p4:text:022:p[4]",
+        "ti_lm317_datasheet:p6:text:030:p[6]",
+        "ti_lm317_datasheet:p8:text:042:p[8]",
+        "ti_lm317_datasheet:p5:text:025:p[5]"
+      ]
+    },
+    {
+      "id": "rw_aapl_iphone_sales_2023",
+      "category": "table_exact",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:p1:table:01:row:00:p[1]",
+        "apple_2023_10k_statements:p1:text:000:p[1]",
+        "apple_2023_10k_statements:p2:table:02:row:00:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:02:p[2]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_aapl_mac_change_2023",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:p1:text:001:p[1]",
+        "apple_2023_10k_statements:p1:text:000:p[1]",
+        "apple_2023_10k_statements:p1:table:01:row:01:p[1]",
+        "apple_2023_10k_statements:p1:table:01:row:05:p[1]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_aapl_operating_income_2023",
+      "category": "table_exact",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:p2:table:02:row:10:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:14:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:12:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:13:p[2]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_aapl_other_income_2023",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:p2:table:02:row:11:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:14:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:12:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:10:p[2]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_aapl_diluted_eps_2022",
+      "category": "table_multicolumn",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:p2:table:02:row:16:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:18:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:15:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:17:p[2]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_aapl_accumulated_deficit_2023",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:p2:table:02:row:16:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:14:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:00:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:10:p[2]"
+      ],
+      "page_hit": false,
+      "recall_at_k": 0.0,
+      "mrr": 0.0,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "214"
+      ]
+    },
+    {
+      "id": "rw_aapl_total_liabilities_2022",
+      "category": "table_multicolumn",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:p2:table:02:row:14:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:00:p[2]",
+        "apple_2023_10k_statements:p3:table:03:row:04:p[3]",
+        "apple_2023_10k_statements:p2:table:02:row:10:p[2]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 0.3333333333333333,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "302,083"
+      ]
+    },
+    {
+      "id": "rw_aapl_buybacks_2023",
+      "category": "table_exact",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:p3:table:03:row:00:p[3]",
+        "apple_2023_10k_statements:p2:table:02:row:14:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:00:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:16:p[2]"
+      ],
+      "page_hit": false,
+      "recall_at_k": 0.0,
+      "mrr": 0.0,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "77,550"
+      ]
+    },
+    {
+      "id": "rw_aapl_investing_cash_2022",
+      "category": "sign_negative",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "berkshire_hathaway_2023_10k_statements:p5:table:05:row:21:p[5]",
+        "berkshire_hathaway_2023_10k_statements:p5:table:05:row:18:p[5]",
+        "berkshire_hathaway_2023_10k_statements:p5:table:05:row:20:p[5]",
+        "berkshire_hathaway_2023_10k_statements:p5:table:05:row:19:p[5]"
+      ],
+      "page_hit": false,
+      "recall_at_k": 0.0,
+      "mrr": 0.0,
+      "fact_recall": 0.0,
+      "facts_missing": [
+        "22,354"
+      ]
+    },
+    {
+      "id": "rw_aapl_gross_margin_pct_2023",
+      "category": "derived",
+      "answerable": true,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:p2:table:02:row:06:p[2]",
+        "apple_2023_10k_statements:p1:table:01:row:05:p[1]",
+        "apple_2023_10k_statements:p2:table:02:row:00:p[2]",
+        "apple_2023_10k_statements:p1:text:000:p[1]"
+      ],
+      "page_hit": true,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "fact_recall": 1.0,
+      "facts_missing": []
+    },
+    {
+      "id": "rw_unanswerable_aapl_net_income_2020",
+      "category": "unanswerable",
+      "answerable": false,
+      "split": "held_out",
+      "retrieved": [
+        "apple_2023_10k_statements:p2:table:02:row:14:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:10:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:12:p[2]",
+        "apple_2023_10k_statements:p2:table:02:row:11:p[2]"
+      ]
+    }
+  ]
+}

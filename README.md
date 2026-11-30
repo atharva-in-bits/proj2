@@ -85,6 +85,8 @@ The three models download from Hugging Face on first use:
 | `CHUNK_*` | 384 / 480 / 64 / 96 / 20 | Target, max, overlap and min tokens; breakpoint percentile |
 | `NLI_ENTAILMENT_THRESHOLD` | 0.50 | Minimum entailment probability |
 | `MAX_CONCURRENT_INFERENCE` | 2 | Requests allowed to run models at once |
+| `RERANK_ENABLED` | `true` | `false` skips the cross-encoder and serves fused RRF results directly |
+| `LARP_AUTH_ENABLED` / `LARP_API_TOKENS` | `auto` / – | Token-to-document access control (`Bearer` / `X-API-Key`); `auto` enables auth when tokens are set or `APP_ENV=production` |
 
 ## Run
 
@@ -131,8 +133,10 @@ Other endpoints:
 
 Status codes:
 
+- `401`: missing or invalid API token (when auth is enabled)
+- `403`: caller lacks permission for a requested document, chunk, or `DELETE /cache`
 - `422`: invalid input or an unknown `document_ids` entry
-- `503`: LLM unavailable
+- `503`: LLM unavailable (or auth misconfigured)
 - `502`: the LLM returned invalid structured output
 
 ## Tests
@@ -145,8 +149,8 @@ $env:REDIS_URL="redis://localhost:6379/15"; python -m pytest -q -m external     
 $env:RUN_LLM_TESTS="1"; python -m pytest -q -m external                         # real Gemini
 ```
 
-Last full run (2026-11-29): 234 passed, 7 skipped (the real-Redis and real-LLM tiers). The real-Redis
-tests have **not** been run against a server yet; see `docs/COMPLIANCE.md`.
+The 2026-11-30 full test run exercised the local models, a live Gemini request and all six Redis
+integration tests against an isolated Redis 8.12.0 server. [Test output](results/benchmark/logs/pytest_quick_wins.log)
 
 ## Benchmark
 
@@ -168,8 +172,11 @@ is shown as `-` and explained in the provenance lines. Older results are archive
 
 Headline (2026-11-29): hybrid BM25 + dense (p3) carries retrieval quality on both sets. The cross-encoder
 (p4) did not pay for its latency: +0.068 MRR on the synthetic set (95% CI includes 0) and -0.118 MRR on
-the real PDFs (CI excludes 0), at +3.8 to +6.6 s per query on CPU. RAGAS and the real-world answer
-metrics are pending (Gemini free-tier quota).
+the real PDFs (CI excludes 0), at +3.8 to +6.6 s per query on CPU. The real-world run measures retrieval. The v3 benchmark report records external judge coverage and failures per phase.
+
+Set `RERANK_ENABLED=false` before starting the API to serve fused results directly. The default is
+`true`. Both modes have separate answer-cache scopes. The Phase 4 CLI accepts `--no-rerank` and
+`--diagnose` for individual evaluation questions. [Commands and interpretation](docs/EVALUATION.md#reproducing-the-reliability-checks)
 
 ## Limitations (short)
 

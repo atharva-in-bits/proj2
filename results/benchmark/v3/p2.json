@@ -130,7 +130,12 @@
         "document: Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024\nsection: Item 7. Management's Discussion and Analysis of Financial Condition > Operating Expenses\n\nResearch and development expense increased 4.9% year over year and represented 8.2% of total net revenue, driven by Project Helios silicon tape-out costs and headcount changes. Selling, general and administrative expense increased 4.7% year over year.",
         "document: Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024\nsection: Item 7. Management's Discussion and Analysis of Financial Condition > Revenue\n\nTotal net revenue for fiscal 2024 was $383.3 billion. Services revenue increased 15.9% year over year, reflecting adoption of our FleetSense monitoring subscriptions. Products revenue increased 1.8%, reflecting demand for the Atlas-series industrial sensors and lower unit volumes of legacy NX-200 gateways ahead of the Project Helios transition.",
         "document: Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024\nsection: Notes to Consolidated Financial Statements (Selected) > Note 12 - Subsequent Events\n\nOn November 4, 2024, the Company filed a Current Report on SEC Form 8-K (Item 2.01, Completion of Acquisition or Disposition of Assets) announcing the completion of its acquisition of Arcturus Photonics Ltd. for total cash consideration of $2,750 million. Arcturus Photonics develops silicon-photonics interconnects that the Company intends to integrate into future Project Helios accelerators. The initial purchase price allocation had not been finalized as of the date of this report."
-      ]
+      ],
+      "ragas": {
+        "faithfulness": 1.0,
+        "context_recall": 1.0,
+        "answer_relevancy": 0.8199069395180533
+      }
     },
     {
       "id": "narrative_crvn",
@@ -159,7 +164,12 @@
         "document: Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024\nsection: Item 1. Business - Executive Summary\n\nCorvane Systems, Inc. designs and sells motion controllers, robotic work-cell software and remote maintenance services to automotive, electronics and food-processing manufacturers in more than 28 countries. Fiscal 2024 was a year of disciplined execution: total net revenue grew 6.9% year over year, with Services revenue up 16.9% and Products revenue up 4.0%. Our most significant strategic investment during the year was Project Meridian, a program to rebuild our controller firmware on a single real-time operating system. Management's stated objective for Project Meridian is to cut controller boot time to under 2 seconds by fiscal 2026 and to consolidate three separate firmware stacks into one.",
         "document: Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024\nsection: Item 7. Management's Discussion and Analysis of Financial Condition > Operating Expenses\n\nResearch and development expense increased 10.0% year over year and represented 7.8% of total net revenue, driven by Project Meridian firmware re-platforming costs and headcount changes. Selling, general and administrative expense increased 8.9% year over year.",
         "document: Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024\nsection: Item 7. Management's Discussion and Analysis of Financial Condition > Revenue\n\nTotal net revenue for fiscal 2024 was $161.1 billion. Services revenue increased 16.9% year over year, reflecting adoption of our CellGuard predictive-maintenance subscriptions. Products revenue increased 4.0%, reflecting demand for the Vector-7 motion controllers and lower unit volumes of legacy RC-40 controllers ahead of the Project Meridian transition."
-      ]
+      ],
+      "ragas": {
+        "faithfulness": 1.0,
+        "context_recall": 1.0,
+        "answer_relevancy": 0.8264263877262961
+      }
     },
     {
       "id": "narrative_hlbd",
@@ -188,7 +198,12 @@
         "document: Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024\nsection: Item 7. Management's Discussion and Analysis of Financial Condition > Operating Expenses\n\nResearch and development expense increased 4.0% year over year and represented 8.5% of total net revenue, driven by Project Anvil qualification and wafer-tooling costs and headcount changes. Selling, general and administrative expense increased 4.9% year over year.",
         "document: Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024\nsection: Item 7. Management's Discussion and Analysis of Financial Condition > Revenue\n\nTotal net revenue for fiscal 2024 was $223.1 billion. Services revenue increased 14.4% year over year, reflecting adoption of our design-licensing and reference-platform agreements. Products revenue increased 1.2%, reflecting demand for the HX silicon-carbide modules and lower unit volumes of legacy 600-volt IGBT modules ahead of the Project Anvil transition.",
         "document: Halberd Semiconductor Corp. (HLBD) | Form 10-K | Fiscal Year Ended December 31, 2024\nsection: Notes to Consolidated Financial Statements (Selected) > Note 12 - Subsequent Events\n\nOn January 27, 2025, the Company filed a Current Report on SEC Form 8-K (Item 2.01, Completion of Acquisition or Disposition of Assets) announcing the completion of its acquisition of Kestrel Thermal Inc. for total cash consideration of $3,400 million. Kestrel Thermal develops sintered-silver packaging that the Company intends to use in future Project Anvil modules. The initial purchase price allocation had not been finalized as of the date of this report."
-      ]
+      ],
+      "ragas": {
+        "faithfulness": 0.5,
+        "context_recall": 1.0,
+        "answer_relevancy": 0.8551174378650569
+      }
     },
     {
       "id": "narrative_orlt",
@@ -217,7 +232,12 @@
         "document: Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024\nsection: Item 1. Business - Executive Summary\n\nOrinoco Logistics Technologies, Inc. provides vehicle telematics hardware, route-optimization software and fleet data services to trucking, parcel-delivery and cold-chain operators in more than 19 countries. Fiscal 2024 was a year of disciplined execution: total net revenue grew 3.2% year over year, with Services revenue up 18.5% and Products revenue down 0.7%. Our most significant strategic investment during the year was Project Tidewater, a program to move our fleet data pipeline onto a new event-streaming platform. Management's stated objective for Project Tidewater is to reduce average telematics data latency to under 500 milliseconds by fiscal 2026 and to migrate all customers to the TW-5 platform.",
         "document: Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024\nsection: Item 7. Management's Discussion and Analysis of Financial Condition > Operating Expenses\n\nResearch and development expense increased 6.7% year over year and represented 7.6% of total net revenue, driven by Project Tidewater platform migration costs and headcount changes. Selling, general and administrative expense increased 6.1% year over year.",
         "document: Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024\nsection: Notes to Consolidated Financial Statements (Selected) > Note 12 - Subsequent Events\n\nOn August 19, 2024, the Company filed a Current Report on SEC Form 8-K (Item 2.01, Completion of Acquisition or Disposition of Assets) announcing the completion of its acquisition of Pellucid Mapping GmbH for total cash consideration of $890 million. Pellucid Mapping develops high-definition road maps that the Company intends to integrate into the Project Tidewater platform. The initial purchase price allocation had not been finalized as of the date of this report."
-      ]
+      ],
+      "ragas": {
+        "faithfulness": 1.0,
+        "context_recall": 1.0,
+        "answer_relevancy": 0.831317070189597
+      }
     },
     {
       "id": "table_exact_nmbd_revenue",
@@ -248,7 +268,12 @@
         "document: Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024\nsection: Item 1. Business - Executive Summary\n\nNimbus Dynamics, Inc. designs, manufactures and markets edge-computing hardware, industrial sensor platforms and a portfolio of subscription cloud services sold to manufacturers, utilities and logistics operators in more than 40 countries. Fiscal 2024 was a year of disciplined execution: total net revenue grew 4.8% year over year, with Services revenue up 15.9% and Products revenue up 1.8%. Our most significant strategic investment during the year was Project Helios, a multi-year program to develop an in-house AI inference accelerator for our edge gateways. Management's stated objective for Project Helios is to reduce per-device inference power consumption by 40% by fiscal 2027 and to eliminate our dependence on third-party GPU suppliers for the NX-series gateway line. Research and development expense increased accordingly, reflecting headcount additions in design, verification and firmware engineering. We returned capital to shareholders during fiscal 2024 through dividends and share repurchases, and we continued to strengthen our balance sheet by refinancing a portion of our term debt (see Note 7). Subsequent to fiscal year-end, we completed a strategic acquisition (see Note 12).",
         "document: Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024\nsection: Item 1A. Risk Factors (Summary)\n\nCustomer concentration. No single customer accounted for more than 10% of total net revenue in fiscal 2024, fiscal 2023 or fiscal 2022. However, our ten largest channel partners together represented approximately 31% of Products revenue. Regulatory. We are subject to evolving data-residency and digital-services regulation in the European Union, including the levy described in footnote (2) to the Consolidated Balance Sheets.",
         "document: Nimbus Dynamics, Inc. (NMBD) | Form 10-K | Fiscal Year Ended September 28, 2024\nsection: Notes to Consolidated Financial Statements (Selected) > Note 9 - Segment Information\n\nThe Company reports two operating segments. The Products segment (internal segment code SEG-PRD-01) generated net revenue of $294,866 million in fiscal 2024. The Services segment (internal segment code SEG-SVC-02) generated net revenue of $88,419 million in fiscal 2024. The chief operating decision maker evaluates performance based on segment operating income, which excludes unallocated research and development costs."
-      ]
+      ],
+      "ragas": {
+        "faithfulness": 1.0,
+        "context_recall": 1.0,
+        "answer_relevancy": 0.7966159001793082
+      }
     },
     {
       "id": "table_exact_crvn_net_income_2023",
@@ -279,7 +304,12 @@
         "document: Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024\nsection: Item 7. Management's Discussion and Analysis of Financial Condition > Gross Margin\n\nGross margin percentage expanded to 47.2% in fiscal 2024 from 46.8% in fiscal 2023, primarily due to a higher mix of Services revenue, which carries structurally higher margins than Products.",
         "document: Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024\nsection: Item 1. Business - Executive Summary\n\nCorvane Systems, Inc. designs and sells motion controllers, robotic work-cell software and remote maintenance services to automotive, electronics and food-processing manufacturers in more than 28 countries. Fiscal 2024 was a year of disciplined execution: total net revenue grew 6.9% year over year, with Services revenue up 16.9% and Products revenue up 4.0%. Our most significant strategic investment during the year was Project Meridian, a program to rebuild our controller firmware on a single real-time operating system. Management's stated objective for Project Meridian is to cut controller boot time to under 2 seconds by fiscal 2026 and to consolidate three separate firmware stacks into one.",
         "document: Corvane Systems, Inc. (CRVN) | Form 10-K | Fiscal Year Ended December 31, 2024\nsection: Item 1A. Risk Factors (Summary)\n\nCustomer concentration. No single customer accounted for more than 10% of total net revenue in fiscal 2024, fiscal 2023 or fiscal 2022. However, our ten largest channel partners together represented approximately 24% of Products revenue. Regulatory. We are subject to evolving data-residency and digital-services regulation in the European Union, including the levy described in footnote (2) to the Consolidated Balance Sheets."
-      ]
+      ],
+      "ragas": {
+        "faithfulness": 1.0,
+        "context_recall": 0.0,
+        "answer_relevancy": 0.0
+      }
     },
     {
       "id": "table_exact_hlbd_eps_2024",
@@ -1033,5 +1063,14 @@
         "document: Orinoco Logistics Technologies, Inc. (ORLT) | Form 10-K | Fiscal Year Ended June 30, 2024\nsection: Notes to Consolidated Financial Statements (Selected) > Note 9 - Segment Information\n\nThe Company reports two operating segments. The Products segment (internal segment code SEG-HW-01) generated net revenue of $71,401 million in fiscal 2024. The Services segment (internal segment code SEG-SAAS-02) generated net revenue of $21,554 million in fiscal 2024. The chief operating decision maker evaluates performance based on segment operating income, which excludes unallocated research and development costs."
       ]
     }
-  ]
+  ],
+  "ragas": {
+    "judge_model": "gemini-3.1-flash-lite",
+    "eligible_rows": 27,
+    "graded_rows": 6,
+    "failed_scores": 0,
+    "faithfulness": 0.9166666666666666,
+    "context_recall": 0.8333333333333334,
+    "answer_relevancy": 0.6882306225797187
+  }
 }

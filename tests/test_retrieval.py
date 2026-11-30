@@ -148,3 +148,19 @@ def test_reranker_handles_fewer_than_four_and_empty():
     assert len(r.postprocess_nodes(ranked(node("a", "x score=1"), node("b", "y score=2")),
                                    query_bundle=QueryBundle("q"))) == 2
     assert r.postprocess_nodes([], query_bundle=QueryBundle("q")) == []
+
+
+def test_disabled_reranking_preserves_fusion_order_and_skips_loading(monkeypatch):
+    from types import SimpleNamespace
+    import phase4_rerank_cache as phase4
+
+    def unexpected_load(*args):
+        raise AssertionError("disabled reranking attempted to load the cross-encoder")
+
+    monkeypatch.setattr(phase4, "load_cross_encoder", unexpected_load)
+    idx = phase4.RerankedHybridIndex(dense=SimpleNamespace(), rerank_enabled=False)
+    hits = ranked(node("first"), node("second"), node("third"))
+    idx.hybrid_retriever = lambda documents, count: SimpleNamespace(retrieve=lambda q: hits, timings_ms={"rrf": 1})
+    trace = idx.retrieve_with_trace("question", k=2)
+    assert trace.candidates == hits and trace.final == hits[:2]
+    assert trace.timings_ms == {"rrf": 1, "rerank": 0.0}

@@ -126,3 +126,31 @@ win/loss/tie counts, next to the latency difference.
 `embed_model`, `dataset_size`, `corpus_version`, `cache`, `seeds` (retrieval is deterministic; LLM
 sampling uses provider defaults), plus per-row `llm_error` for excluded rows and `ragas_errors` for failed
 judge calls.
+
+## Reproducing the reliability checks
+
+Run these commands from the repository root with the project environment active.
+
+```powershell
+python phase4_rerank_cache.py --eval rw --retrieval-only --no-rerank --repeats 1
+python phase4_rerank_cache.py --eval rw --retrieval-only --rerank --repeats 1
+python phase4_rerank_cache.py --eval rw --diagnose rw_aapl_accumulated_deficit_2023
+python -m scripts.evaluate_cache
+$env:RAGAS_JUDGE_MODEL="gemini-3.1-flash-lite"
+$env:RAGAS_REQUESTS_PER_MINUTE="14"
+python phase6_benchmark.py --eval v3 --ragas --concurrency 3
+```
+
+Diagnostics list one-based ranks by chunk ID. An absent rank means that stage did not retain that
+candidate. The fact markers use the benchmark's existing text-match rule. In the Apple accumulated
+deficit case the chunk containing the expected figure ranked first for BM25, dense search and fusion.
+Reranking moved it to position 17, outside the four chunks sent to generation.
+
+The cache evaluation records the exact probes, matches and similarities. Only seed questions are
+stored. Original probes exposed qualifier collisions, and the additional Beacon probes were written
+after implementing the guards. Separate results preserve the distinction between regression cases
+and fresh probes. The contention section measures in-process warm hits, including embedding queue
+time, at one and four clients. Latency depends on CPU load.
+
+Grading checkpoints each batch in the phase JSON. Running again with the same judge retries missing
+metrics and retains successful scores. The saved real-world run contains retrieval results only.

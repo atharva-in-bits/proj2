@@ -229,3 +229,59 @@ def test_redis_outage_does_not_break_the_pipeline(monkeypatch):
     pipe.cache = RedisSemanticCache(client=_BrokenRedis(), backend_label="broken")
     r = pipe.answer("What was Acme's FY2023 net income?")
     assert r.status == "verified" and not r.cache_hit and len(calls) == 1
+
+
+@pytest.mark.parametrize("qualified", [
+    "domestic revenue", "revenue from continuing operations", "adjusted revenue", "budgeted revenue",
+    "international services revenue", "cloud revenue", "GAAP net income",
+])
+def test_reported_total_cannot_answer_qualified_revenue(qualified):
+    cache = make_cache()
+    cache.store("What was revenue in 2024?", unit(1, 0), SCOPE, {"answer": "total"})
+    assert cache.lookup(f"What was {qualified} in 2024?", unit(1, 0), SCOPE) is None
+
+
+def test_query_embedding_and_retrieval_share_the_inference_limit():
+    from concurrent.futures import ThreadPoolExecutor
+    from contextlib import contextmanager
+    from threading import Barrier, Lock
+
+    active = peak = 0
+    lock = Lock()
+    start = Barrier(4)
+
+    @contextmanager
+    def observe():
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        try:
+            time.sleep(0.02)
+            yield
+        finally:
+            with lock:
+                active -= 1
+
+    class Index(_StubIndex):
+        def retrieve_with_trace(self, *args):
+            with observe():
+                return super().retrieve_with_trace(*args)
+
+    def embed(question):
+        with observe():
+            return [1.0, 0.0]
+
+    index = Index()
+    index.embed_model.get_query_embedding = embed
+    pipeline = p5.GroundedRAGPipeline(index, _StubVerifier("verified"), max_concurrent_inference=1)
+
+    def run(i):
+        start.wait(timeout=5)
+        return pipeline.answer(str(i))
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(run, range(4)))
+    assert peak == 1
+    assert all(r.status == "retrieval_only" for r in results)
+    assert max(r.timings_ms["embedding_queue"] for r in results) >= 10

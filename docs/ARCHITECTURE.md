@@ -131,7 +131,7 @@ Phase 5 pipeline.
   process-wide singleton.
 - Handlers are plain `def`: FastAPI runs them in its threadpool, so the event loop is never blocked by
   CPU-bound inference. `MAX_CONCURRENT_INFERENCE` (default 2) bounds how many requests run models at
-  once, to avoid oversubscribing CPU cores; cache hits do not take the semaphore.
+  once, to avoid oversubscribing CPU cores; query embedding takes the same semaphore on hits and misses. Redis I/O runs outside it.
 - Per-request state (filters, timings) lives in objects created per request (`HybridRRFRetriever`,
   `BM25Retriever.with_filter`), so concurrent requests never share mutable state.
 - Persistence: with `QDRANT_PATH` or `QDRANT_URL`, `build_index` writes a docstore + manifest to

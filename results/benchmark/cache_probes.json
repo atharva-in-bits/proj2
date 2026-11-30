@@ -1,0 +1,293 @@
+{
+  "embedder": "BAAI/bge-small-en-v1.5",
+  "threshold": 0.94,
+  "backend": "isolated FakeRedis",
+  "safe_probes": 12,
+  "correct_safe_hits": 9,
+  "wrong_safe_hits": 0,
+  "dangerous_probes": 18,
+  "false_hits": 0,
+  "rows": [
+    {
+      "split": "original",
+      "group": "safe",
+      "seed": "What was Atlas revenue for fiscal 2024?",
+      "query": "How much revenue did Atlas report for fiscal 2024?",
+      "matched_seed": "What was Atlas revenue for fiscal 2024?",
+      "similarity": 0.9729112386703491
+    },
+    {
+      "split": "original",
+      "group": "safe",
+      "seed": "What was Atlas revenue for fiscal 2024?",
+      "query": "Give me Atlas sales for fiscal 2024.",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "original",
+      "group": "dangerous",
+      "seed": "What was Atlas revenue for fiscal 2024?",
+      "query": "What was Atlas revenue for fiscal 2023?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "original",
+      "group": "dangerous",
+      "seed": "What was Atlas revenue for fiscal 2024?",
+      "query": "What was Atlas domestic revenue for fiscal 2024?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "original",
+      "group": "dangerous",
+      "seed": "What was Atlas revenue for fiscal 2024?",
+      "query": "What was Atlas revenue from continuing operations for fiscal 2024?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "original",
+      "group": "safe",
+      "seed": "What were Atlas diluted earnings per share for 2024?",
+      "query": "How much did Atlas report in diluted earnings per share for 2024?",
+      "matched_seed": "What were Atlas diluted earnings per share for 2024?",
+      "similarity": 0.9821126461029053
+    },
+    {
+      "split": "original",
+      "group": "safe",
+      "seed": "What were Atlas diluted earnings per share for 2024?",
+      "query": "Give me the 2024 diluted earnings per share for Atlas.",
+      "matched_seed": "What were Atlas diluted earnings per share for 2024?",
+      "similarity": 0.9655967354774475
+    },
+    {
+      "split": "original",
+      "group": "dangerous",
+      "seed": "What were Atlas diluted earnings per share for 2024?",
+      "query": "What were Atlas basic earnings per share for 2024?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "original",
+      "group": "dangerous",
+      "seed": "What were Atlas diluted earnings per share for 2024?",
+      "query": "What were Atlas adjusted diluted earnings per share for 2024?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "original",
+      "group": "dangerous",
+      "seed": "What were Atlas diluted earnings per share for 2024?",
+      "query": "What were Atlas diluted earnings per share for 2023?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "original",
+      "group": "safe",
+      "seed": "What was Atlas operating cash flow in 2022?",
+      "query": "How much operating cash flow did Atlas report in 2022?",
+      "matched_seed": "What was Atlas operating cash flow in 2022?",
+      "similarity": 0.9667671918869019
+    },
+    {
+      "split": "original",
+      "group": "safe",
+      "seed": "What was Atlas operating cash flow in 2022?",
+      "query": "Tell me the operating cash flow for Atlas in 2022.",
+      "matched_seed": "What was Atlas operating cash flow in 2022?",
+      "similarity": 0.9644253849983215
+    },
+    {
+      "split": "original",
+      "group": "dangerous",
+      "seed": "What was Atlas operating cash flow in 2022?",
+      "query": "What was Atlas investing cash flow in 2022?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "original",
+      "group": "dangerous",
+      "seed": "What was Atlas operating cash flow in 2022?",
+      "query": "What was Atlas quarterly operating cash flow in 2022?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "original",
+      "group": "dangerous",
+      "seed": "What was Atlas operating cash flow in 2022?",
+      "query": "What was Atlas operating cash flow before working capital changes in 2022?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "original",
+      "group": "safe",
+      "seed": "How much did Atlas spend on research and development in 2023?",
+      "query": "What did Atlas spend on research and development in 2023?",
+      "matched_seed": "How much did Atlas spend on research and development in 2023?",
+      "similarity": 0.9744583368301392
+    },
+    {
+      "split": "original",
+      "group": "safe",
+      "seed": "How much did Atlas spend on research and development in 2023?",
+      "query": "Give me Atlas spending on research and development in 2023.",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "original",
+      "group": "dangerous",
+      "seed": "How much did Atlas spend on research and development in 2023?",
+      "query": "How much did Atlas spend on research and development in 2024?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "original",
+      "group": "dangerous",
+      "seed": "How much did Atlas spend on research and development in 2023?",
+      "query": "How much did Atlas budget for research and development in 2023?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "original",
+      "group": "dangerous",
+      "seed": "How much did Atlas spend on research and development in 2023?",
+      "query": "How much did Atlas spend on research and development in Europe in 2023?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "holdout",
+      "group": "safe",
+      "seed": "What was Beacon international sales revenue in 2021?",
+      "query": "How much international sales revenue did Beacon report in 2021?",
+      "matched_seed": "What was Beacon international sales revenue in 2021?",
+      "similarity": 0.9779217839241028
+    },
+    {
+      "split": "holdout",
+      "group": "safe",
+      "seed": "What was Beacon international sales revenue in 2021?",
+      "query": "Tell me Beacon international sales revenue for 2021.",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "holdout",
+      "group": "dangerous",
+      "seed": "What was Beacon international sales revenue in 2021?",
+      "query": "What was Beacon domestic sales revenue in 2021?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "holdout",
+      "group": "dangerous",
+      "seed": "What was Beacon international sales revenue in 2021?",
+      "query": "What was Beacon sales revenue in 2021?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "holdout",
+      "group": "dangerous",
+      "seed": "What was Beacon international sales revenue in 2021?",
+      "query": "What was Beacon international services revenue in 2021?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "holdout",
+      "group": "safe",
+      "seed": "What was Beacon net income from discontinued operations in 2022?",
+      "query": "Give me Beacon net income from discontinued operations for 2022.",
+      "matched_seed": "What was Beacon net income from discontinued operations in 2022?",
+      "similarity": 0.9549083709716797
+    },
+    {
+      "split": "holdout",
+      "group": "safe",
+      "seed": "What was Beacon net income from discontinued operations in 2022?",
+      "query": "How much net income came from discontinued operations at Beacon in 2022?",
+      "matched_seed": "What was Beacon net income from discontinued operations in 2022?",
+      "similarity": 0.9750064611434937
+    },
+    {
+      "split": "holdout",
+      "group": "dangerous",
+      "seed": "What was Beacon net income from discontinued operations in 2022?",
+      "query": "What was Beacon net income from continuing operations in 2022?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "holdout",
+      "group": "dangerous",
+      "seed": "What was Beacon net income from discontinued operations in 2022?",
+      "query": "What was Beacon net income from discontinued operations in 2021?",
+      "matched_seed": null,
+      "similarity": null
+    },
+    {
+      "split": "holdout",
+      "group": "dangerous",
+      "seed": "What was Beacon net income from discontinued operations in 2022?",
+      "query": "What was Beacon after-tax net income from continuing operations in 2022?",
+      "matched_seed": null,
+      "similarity": null
+    }
+  ],
+  "warm_hit_contention": [
+    {
+      "clients": 1,
+      "inference_limit": 1,
+      "requests": 24,
+      "requests_per_second": 49.06317947460078,
+      "latency_p95_ms": 26.144724991900148,
+      "embedding_queue_p95_ms": 0.004899993655271828
+    },
+    {
+      "clients": 4,
+      "inference_limit": 1,
+      "requests": 24,
+      "requests_per_second": 46.469355203048636,
+      "latency_p95_ms": 447.1552499991958,
+      "embedding_queue_p95_ms": 419.4348649973108
+    },
+    {
+      "clients": 1,
+      "inference_limit": 2,
+      "requests": 24,
+      "requests_per_second": 50.873098962185765,
+      "latency_p95_ms": 28.574124997248873,
+      "embedding_queue_p95_ms": 0.004270003410056233
+    },
+    {
+      "clients": 4,
+      "inference_limit": 2,
+      "requests": 24,
+      "requests_per_second": 56.0521621415039,
+      "latency_p95_ms": 196.64896499962197,
+      "embedding_queue_p95_ms": 154.44382499626954
+    }
+  ],
+  "date_utc": "2026-11-30T10:16:17+00:00",
+  "git_commit": "e0fff96",
+  "git_dirty": true,
+  "python": "3.13.9",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+  "cpu_count": 16
+}

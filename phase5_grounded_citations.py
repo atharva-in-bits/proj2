@@ -56,7 +56,7 @@ NLI_MODEL = "cross-encoder/nli-deberta-v3-small"
 ENTAILMENT_THRESHOLD = float(os.getenv("NLI_ENTAILMENT_THRESHOLD", "0.50"))
 CONTRADICTION_THRESHOLD = float(os.getenv("NLI_CONTRADICTION_THRESHOLD", "0.50"))
 MIN_QUOTE_CHARS = 8
-PIPELINE_VERSION = f"grounded-v3/{INGESTION_VERSION}"   # part of every cache key
+PIPELINE_VERSION = f"grounded-v4/{INGESTION_VERSION}"   # part of every cache key
 
 
 # --------------------------------------------------------------------------- #
@@ -371,6 +371,8 @@ class OperandSource:
     label: str          # row label (tables) or the containing sentence (prose)
     column: str         # column header ("Years ended Dec 31, 2023") or "" for prose
     document: str
+    is_table_row: bool = False
+    cell_value_count: int = 1
 
 
 def operand_sources(value: str, checks: list[CitationCheck]) -> list[OperandSource]:
@@ -382,8 +384,10 @@ def operand_sources(value: str, checks: list[CitationCheck]) -> list[OperandSour
         cells = m.get("row_cells")
         if cells:
             for col, cell in cells:
+                cell_nums = {v for v, _ in numbers_in(cell) if not _YEARS.fullmatch(v)}
                 if value in {v for v, _ in numbers_in(cell)}:
-                    out.append(OperandSource(m.get("row_label", ""), col, doc))
+                    out.append(OperandSource(m.get("row_label", ""), col, doc,
+                                             is_table_row=True, cell_value_count=len(cell_nums)))
         else:
             for sent in re.split(r"(?<=[.!?])\s+", chk.node.text):
                 if value in {v for v, _ in numbers_in(sent)}:
@@ -403,7 +407,11 @@ def check_value_semantics(claim: str, values: list[str], checks: list[CitationCh
     UNSUPPORTED when its meaning cannot be established from the cited chunks.
     """
     claim_years = {int(y) for y in _YEARS.findall(claim)}
-    allowed_years = claim_years | ({y - 1 for y in claim_years} if derived else set())
+    period_change = re.search(r"\b(grew|growth|rose|fell|increased?|decreased?|declined?|improved|changed?)\b",
+                              claim, re.I)
+    allowed_years = set(claim_years)
+    if derived and period_change and len(claim_years) == 1:
+        allowed_years.add(next(iter(claim_years)) - 1)
     docs = {chk.node.metadata.get("document", "") for chk in checks}
     claim_l = claim.lower()
     for value in values:
@@ -413,10 +421,12 @@ def check_value_semantics(claim: str, values: list[str], checks: list[CitationCh
         problems = []
         for s in sources:
             col_years = {int(y) for y in _YEARS.findall(s.column)}
-            if not s.column and not metric_concepts(s.label) and derived:
+            if not s.column and not s.is_table_row and not metric_concepts(s.label) and derived:
                 problems.append(("UNSUPPORTED", f"sentence containing {value} names no financial metric"))
             elif not _label_matches_claim(s.label, claim):
                 problems.append(("NUMERIC_MISMATCH", f"{value} is '{s.label[:80]}', which the claim does not name"))
+            elif s.is_table_row and claim_years and (s.cell_value_count > 1 or not s.column.strip()):
+                problems.append(("UNSUPPORTED", f"ambiguous table extraction under column '{s.column or '<unlabelled>'}'; cannot verify year attribution"))
             elif claim_years and col_years and not col_years & allowed_years:
                 problems.append(("NUMERIC_MISMATCH", f"value {value} belongs to column '{s.column}', not to {sorted(claim_years)}"))
             elif len(docs) > 1 and s.document and s.document.split()[0].lower().strip(",") not in claim_l:
@@ -426,6 +436,40 @@ def check_value_semantics(claim: str, values: list[str], checks: list[CitationCh
                 break                                    # one consistent reading is enough
         if problems:
             return problems[0]
+    return None
+
+
+_RATE_UNIT = re.compile(r"%|\b(?:percent(?:age)?(?:\s+points?)?|basis\s+points?|bps)\b", re.I)
+
+
+def rate_unit(text: str) -> str | None:
+    marker = _RATE_UNIT.search(text)
+    if marker is None:
+        return None
+    words = marker.group().lower()
+    if words == "bps" or words.startswith("basis"):
+        return "basis points"
+    return "percentage points" if "point" in words else "percent"
+
+
+def check_table_units(claim: str, checks: list[CitationCheck]) -> str | None:
+    for match in _NUM.finditer(claim):
+        unit = "percent" if match.group(5) else None
+        suffix = _RATE_UNIT.match(claim[match.end():].lstrip())
+        if suffix:
+            unit = rate_unit(suffix.group())
+        if unit is None:
+            continue
+        value = _canon(match.group(3))
+        possible_units = set()
+        for check in checks:
+            meta = check.node.metadata
+            for column, cell in meta.get("row_cells", []):
+                if value in {number for number, _ in numbers_in(cell)}:
+                    possible_units.add(rate_unit(cell) or rate_unit(column) or rate_unit(meta.get("row_label", ""))
+                                       or rate_unit(meta.get("units", "")))
+        if possible_units and unit not in possible_units:
+            return f"cited table value {value} has no matching {unit} unit"
     return None
 
 
@@ -446,9 +490,12 @@ def check_numbers(claim: str, premise: str, checks: list[CitationCheck]) -> tupl
     # Row and column semantics: only for table rows (prose is left to NLI), and never for years.
     table_checks = [c for c in checks if c.node.metadata.get("row_cells")]
     values = [v for v in dict.fromkeys(claim_values) if not _YEARS.fullmatch(v)]
+    unit_problem = check_table_units(claim, table_checks)
+    if unit_problem:
+        return "NUMERIC_MISMATCH", unit_problem
     if table_checks and values:
         result = check_value_semantics(claim, values, table_checks, derived=False)
-        if result and result[0] == "NUMERIC_MISMATCH":
+        if result and (result[0] == "NUMERIC_MISMATCH" or "year attribution" in result[1]):
             return result
     return None
 
@@ -490,6 +537,34 @@ def _used_as_negative(expr: str, pos: int) -> bool:
     return j < 0 or expr[j] in "(+-*/"
 
 
+def check_comparison_direction(claim: str, lhs: str, checks: list[CitationCheck]) -> str | None:
+    """Bind explicit comparisons to the companies and years on each side."""
+    relation = re.search(r"\b(exceeded|higher than|greater than|lower than|less than|below|above)\b", claim, re.I)
+    comparison = re.fullmatch(r"\s*([-−]?[$€£]?[\d,.]+)\s*([<>])\s*([-−]?[$€£]?[\d,.]+)\s*", lhs)
+    if not relation or not comparison:
+        return None
+    left, operator_symbol, right = comparison.groups()
+    higher, lower = (left, right) if operator_symbol == ">" else (right, left)
+    subject, other = (lower, higher) if relation.group().lower() in {"lower than", "less than", "below"} else (higher, lower)
+    names = {c.node.metadata.get("document", "").split(",")[0].lower() for c in checks}
+    sides = (claim[:relation.start()], claim[relation.end():])
+    compare_years = all(_YEARS.search(side) for side in sides)
+    for phrase, amount in zip(sides, (subject, other)):
+        canon_amount = _canon(re.sub(r"^[-−$€£]+", "", amount))
+        sources = operand_sources(canon_amount, checks)
+        named = {name for name in names if name and re.search(rf"\b{re.escape(name.split()[0])}\b", phrase.lower())}
+        if len(names) > 1 and named:
+            sources = [src for src in sources if src.document.split(",")[0].lower() in named]
+            if not sources:
+                return "comparison direction assigns the cited amounts to the wrong companies"
+        if compare_years:
+            years = set(_YEARS.findall(phrase))
+            dated = [src for src in sources if _YEARS.search(src.column)]
+            if dated and not any(years.intersection(_YEARS.findall(src.column)) for src in dated):
+                return "comparison direction assigns the cited amounts to the wrong years"
+    return None
+
+
 def check_operands(claim: str, calculation: str, evidence: str,
                    checks: list[CitationCheck]) -> tuple[str, str] | None:
     """Correct arithmetic is not enough: each operand must have the evidence's SIGN and must MEAN
@@ -513,6 +588,9 @@ def check_operands(claim: str, calculation: str, evidence: str,
         if not negative and signs == {True} and not in_words:
             return "NUMERIC_MISMATCH", (f"operand {m.group(1)} is negative in the evidence "
                                         f"('({m.group(1)})') but is used as positive")
+    direction = check_comparison_direction(claim, lhs, checks)
+    if direction:
+        return "NUMERIC_MISMATCH", direction
     return check_value_semantics(claim, list(dict.fromkeys(values)), checks, derived=True)
 
 
@@ -549,7 +627,14 @@ def check_calculation(claim: str, calculation: str, evidence: str) -> str | None
         tolerance = 0.5 * 10 ** -decimals + 1e-9
         if abs(value - float(result)) > tolerance:
             return f"calculation gives {value:.6g}, not the stated {stated}"
-        allowed.add(_canon(m.group(3)))
+        canon_res = _canon(m.group(3))
+        allowed.add(canon_res)
+        if value < 0:
+            for cm in _NUM.finditer(claim):
+                if _canon(cm.group(3)) == canon_res:
+                    claim_neg = bool(cm.group(2)) or (bool(cm.group(1)) and bool(cm.group(4)))
+                    if not claim_neg and not _claims_negative_in_words(claim, cm.start()):
+                        return f"calculated result is negative ({stated}) but the claim states it as positive"
     extra = [v for v, _ in numbers_in(claim) if v not in allowed and v not in evidence_values]
     if extra:
         return f"claim number(s) {extra} are neither cited nor the calculated result"
@@ -770,11 +855,18 @@ class GroundedRAGPipeline:
         self.index, self.verifier, self.llm, self.cache = index, verifier, llm, cache
         self.known_ids = {chunk_id(n) for n in index.corpus.nodes}
         # CPU-bound models: limit concurrent inference so threads don't oversubscribe the cores.
-        limit = max_concurrent_inference or int(os.getenv("MAX_CONCURRENT_INFERENCE", "2"))
+        limit = max_concurrent_inference
+        if limit is None:
+            limit = int(os.getenv("MAX_CONCURRENT_INFERENCE", "2"))
+        if limit < 1:
+            raise ValueError("MAX_CONCURRENT_INFERENCE must be positive")
         self._inference = threading.BoundedSemaphore(limit)
 
     def scope(self, document_ids: Iterable[str] | None) -> CacheScope:
-        return CacheScope(PIPELINE_VERSION, self.index.corpus.version, tuple(sorted(set(document_ids or []))))
+        version = PIPELINE_VERSION
+        if isinstance(self.index, RerankedHybridIndex) and self.index.reranker is None:
+            version += "/no-rerank"
+        return CacheScope(version, self.index.corpus.version, tuple(sorted(set(document_ids or []))))
 
     def answer(self, question: str, document_ids: Iterable[str] | None = None,
                use_cache: bool = True) -> PipelineResult:
@@ -784,7 +876,10 @@ class GroundedRAGPipeline:
         scope = self.scope(document_ids)
 
         t = time.perf_counter()
-        qvec = self.index.embed_model.get_query_embedding(question)
+        with self._inference:
+            timings["embedding_queue"] = (time.perf_counter() - t) * 1000
+            t = time.perf_counter()
+            qvec = self.index.embed_model.get_query_embedding(question)
         timings["query_embedding"] = (time.perf_counter() - t) * 1000
 
         if use_cache and self.cache is not None and self.cache.enabled:
@@ -853,7 +948,10 @@ def build_index(pdf_paths: list[Path]) -> RerankedHybridIndex:
     Persistent modes (QDRANT_URL / QDRANT_PATH) keep a docstore + manifest in LARP_STORAGE_DIR so a
     restart skips re-embedding; a changed PDF changes the corpus version and forces a rebuild.
     """
-    index = RerankedHybridIndex()
+    setting = os.getenv("RERANK_ENABLED", "true").strip().lower()
+    if setting not in {"true", "false"}:
+        raise ValueError("RERANK_ENABLED must be true or false")
+    index = RerankedHybridIndex(rerank_enabled=setting == "true")
     persistent = bool(os.getenv("QDRANT_URL") or os.getenv("QDRANT_PATH"))
     store_dir = Path(os.getenv("LARP_STORAGE_DIR", ROOT / "storage"))
     manifest_path = store_dir / "manifest.json"
@@ -1007,7 +1105,7 @@ def main() -> None:
         res = pipeline.answer(args.ask, use_cache=False)
         print(f"status={res.status}  timings={ {k: round(v) for k, v in res.timings_ms.items()} }")
         for n in res.sources:
-            print(f"  source {chunk_id(n.node):<44} pages={node_pages(n.node)} rerank={n.score:.3f}")
+            print(f"  source {chunk_id(n.node):<44} pages={node_pages(n.node)} score={n.score:.3f}")
         for v in res.claims:
             print(f"  [{v.status:<16}] {v.text}  ({v.reason})")
         print(f"\nAnswer: {res.answer}")
@@ -1021,7 +1119,8 @@ def main() -> None:
     report = evaluate_grounded(pipeline, eval_path, args.llm_delay)
     config = {"eval": args.eval, "num_docs": len(pdfs), "num_chunks": len(pipeline.index.corpus.nodes),
               "index_build_ms": build_ms, "mode": f"grounded+NLI ({llm.model})", "chunking": "structured (Phase 2)",
-              "retrieval": f"hybrid BM25+dense (RRF top {RERANK_CANDIDATES}) -> {RERANK_MODEL} top {TOP_K}",
+              "retrieval": f"hybrid BM25+dense (RRF top {RERANK_CANDIDATES}) -> "
+                           f"{RERANK_MODEL if pipeline.index.reranker is not None else 'fused'} top {TOP_K}",
               "verifier": NLI_MODEL, "entailment_threshold": ENTAILMENT_THRESHOLD, "cache": "disabled",
               "top_k": TOP_K, "embed_model": EMBED_MODEL, "llm_model": llm.model,
               "corpus_version": pipeline.index.corpus.version, **run_metadata()}

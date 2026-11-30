@@ -10,11 +10,11 @@ Eval `v3` (32 questions). Same documents, same questions and the same generator 
 
 | Phase | What it adds | page hit | recall@4 | MRR@4 | fact recall | answer acc | coverage | correct abstain | false refusals | distractors | citation valid | unsupported claims | RAGAS faithful | RAGAS ctx recall | RAGAS relevancy | retrieval P50 ms | LLM P50 ms |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| p1 | Naive 500-char chunks, dense search | 0.89 | 0.84 | 0.65 | 0.39 | 0.48 | 0.46 | 1.00 | 15 | 0 | - | - | - | - | - | 45 | 672 |
-| p2 | + structure-aware nodes (Markdown tables, row chunks, semantic prose) | 0.71 | 0.68 | 0.62 | 0.67 | 0.70 | 0.70 | 1.00 | 8 | 0 | - | - | - | - | - | 45 | 692 |
+| p1 | Naive 500-char chunks, dense search | 0.89 | 0.84 | 0.65 | 0.39 | 0.48 | 0.46 | 1.00 | 15 | 0 | - | - | 0.75 | 0.32 | 0.41 | 45 | 672 |
+| p2 | + structure-aware nodes (Markdown tables, row chunks, semantic prose) | 0.71 | 0.68 | 0.62 | 0.67 | 0.70 | 0.70 | 1.00 | 8 | 0 | - | - | 0.92 | 0.83 | 0.69 | 45 | 692 |
 | p3 | + hybrid BM25 + dense (RRF) | 0.86 | 0.86 | 0.73 | 0.82 | 0.86 | 0.82 | 1.00 | 5 | 0 | - | - | - | - | - | 51 | 728 |
 | p4 | + cross-encoder reranker (20 -> 4) | 0.89 | 0.89 | 0.79 | 0.83 | 0.86 | 0.86 | 1.00 | 4 | 0 | - | - | - | - | - | 6649 | 906 |
-| p5 | + cited JSON claims, citation checks, NLI verification | 0.89 | 0.89 | 0.79 | 0.83 | 0.82 | 0.82 | 1.00 | 5 | 0 | 1.00 | 0.03 | - | - | - | 4773 | 1280 |
+| p5 | + cited JSON claims, citation checks, NLI verification | 0.89 | 0.89 | 0.79 | 0.83 | 0.82 | 0.82 | 1.00 | 5 | 0 | 1.00 | 0.03 | 0.96 | 0.86 | 0.77 | 4773 | 1280 |
 
 **Reranker study: p4 (hybrid + cross-encoder) minus p3 (hybrid only), paired per question**
 
@@ -29,11 +29,11 @@ Retrieval latency P50 51 ms -> 6649 ms, P95 59 ms -> 7076 ms (CPU, bge-reranker-
 
 **Run provenance**
 
-- `p1`: 2026-11-29T13:46:13+00:00 · commit `92905de` (dirty) · generator `gemini-3.5-flash-lite` · judge `-` (0 rows graded, 0 failed scores) · answered 32/32 · corpus `None`
-- `p2`: 2026-11-29T13:48:40+00:00 · commit `92905de` (dirty) · generator `gemini-3.5-flash-lite` · judge `-` (0 rows graded, 0 failed scores) · answered 31/32 · LLM errors on ['exact_id_seg_ctl_01'] · corpus `c96c4ff6027246ee`
+- `p1`: 2026-11-29T13:46:13+00:00 · commit `92905de` (dirty) · generator `gemini-3.5-flash-lite` · judge `gemini-3.1-flash-lite` (28 rows graded, 0 failed scores) · answered 32/32 · corpus `None`
+- `p2`: 2026-11-29T13:48:40+00:00 · commit `92905de` (dirty) · generator `gemini-3.5-flash-lite` · judge `gemini-3.1-flash-lite` (6 rows graded, 0 failed scores) · answered 31/32 · LLM errors on ['exact_id_seg_ctl_01'] · corpus `c96c4ff6027246ee`
 - `p3`: 2026-11-29T13:51:01+00:00 · commit `92905de` (dirty) · generator `gemini-3.5-flash-lite` · judge `-` (0 rows graded, 0 failed scores) · answered 32/32 · corpus `c96c4ff6027246ee`
 - `p4`: 2026-11-29T14:02:25+00:00 · commit `92905de` (dirty) · generator `gemini-3.5-flash-lite` · judge `-` (0 rows graded, 0 failed scores) · answered 32/32 · corpus `c96c4ff6027246ee`
-- `p5`: 2026-11-29T14:07:40+00:00 · commit `92905de` (dirty) · generator `gemini-3.5-flash-lite` · judge `-` (0 rows graded, 0 failed scores) · answered 32/32 · corpus `c96c4ff6027246ee`
+- `p5`: 2026-11-29T14:07:40+00:00 · commit `92905de` (dirty) · generator `gemini-3.5-flash-lite` · judge `gemini-3.1-flash-lite` (28 rows graded, 0 failed scores) · answered 32/32 · corpus `c96c4ff6027246ee`
 
 **Semantic cache layer: cold vs warm (no LLM; embed + lookup, hybrid + rerank on a miss)**
 

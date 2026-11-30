@@ -66,6 +66,10 @@ Status vocabulary: **Full** (implemented as specified), **Partial**, **Missing**
 
 ---
 
+The dated tables below preserve the November 29 audit. The November 30 follow-up exercised the six
+Redis integration cases and the end-to-end LLM test. Current grading coverage, cache probe results
+and reranking diagnostics are recorded in the [benchmark](BENCHMARK.md) and [evaluation notes](EVALUATION.md).
+
 ## Part 2: Final compliance (2026-11-29, after stabilization)
 
 Test suite at the end of the work: `pytest -q` → **234 passed, 7 skipped** (6 real-Redis tests: no server;

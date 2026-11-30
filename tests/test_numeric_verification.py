@@ -241,3 +241,60 @@ def test_derived_claim_with_wrong_currency_is_rejected():
     v = verdict("Corvane's net income grew by €3,865 million in 2024.", cite("ni", f"{NI24} | {NI23}"),
                 calculation="45,103 - 41,238 = 3,865")
     assert v.status == "NUMERIC_MISMATCH" and "currency" in v.reason
+
+
+@pytest.mark.parametrize("unit", ["%", " percent", " percentage points", " basis points"])
+def test_currency_value_cannot_be_relabelled_as_rate(unit):
+    claim = f"Corvane's net income in 2024 was 45,103{unit}."
+    assert verdict(claim, cite("ni", NI24)).status == "NUMERIC_MISMATCH"
+
+
+def test_prior_year_income_cannot_be_used_for_current_year_margin():
+    v = verdict("Corvane's net margin in 2024 was 25.6%.", cite("ni", NI23), cite("rev", REV24),
+                calculation="41,238 / 161,075 * 100 = 25.6")
+    assert v.status == "NUMERIC_MISMATCH"
+
+
+@pytest.mark.parametrize("relation,status", [("exceeded", "NUMERIC_MISMATCH"), ("was lower than", "DERIVED")])
+def test_comparison_direction_follows_the_named_companies(relation, status):
+    v = verdict(f"In 2024 Corvane Systems' revenue {relation} Nimbus Dynamics' revenue.",
+                cite("nim_rev", "Years ended Dec 31, 2024: 223,098"), cite("rev", REV24),
+                calculation="223,098 > 161,075")
+    assert v.status == status
+
+
+@pytest.mark.parametrize("year_a,year_b,status", [(2024, 2023, "DERIVED"), (2023, 2024, "NUMERIC_MISMATCH")])
+def test_comparison_binds_years_to_each_side(year_a, year_b, status):
+    v = verdict(f"Corvane's {year_a} net income exceeded its {year_b} net income.",
+                cite("ni", f"{NI24} | {NI23}"), calculation="41,238 < 45,103")
+    assert v.status == status
+
+
+@pytest.mark.parametrize("unit,status", [("percent", "SUPPORTED"), ("basis points", "NUMERIC_MISMATCH")])
+def test_verifier_preserves_the_percentage_unit_in_a_table(unit, status):
+    row = _row("corvane:p3:margin", "Operating margin", "12%", "11%")
+    quote = "Years ended Dec 31, 2024: 12%"
+    citation = Citation(chunk_id=row.metadata["chunk_id"], page_number=3, evidence_quote=quote)
+    response = GroundedResponse(claims=[Claim(text=f"Corvane's operating margin in 2024 was 12 {unit}.",
+                                              citations=[citation])])
+    assert VERIFIER.verify(response, [NodeWithScore(node=row)]).claims[0].status == status
+
+
+def test_merged_multi_value_table_cell_blocks_year_attribution():
+    row = make_node("Total liabilities | September 30, 2023: $352,583 $352,755", chunk_id="apple:p3:table:02:row:01",
+                    document_id="apple_2023_10k_statements", source_filename="a.pdf", document_version="v",
+                    page_numbers=[3], page_spans=[[3, 0, 59]], content_type="table_row", chunk_index=1,
+                    visible={"document": "Apple Inc.", "units": "(In millions)"},
+                    extra={"row_label": "Total liabilities", "row_cells": [["September 30, 2023", "$352,583 $352,755"]]})
+    citation = Citation(chunk_id=row.metadata["chunk_id"], page_number=3,
+                        evidence_quote="September 30, 2023: $352,583 $352,755")
+    response = GroundedResponse(claims=[Claim(text="Apple's total liabilities in 2023 were $352,755 million.",
+                                              citations=[citation])])
+    v = VERIFIER.verify(response, [NodeWithScore(node=row)]).claims[0]
+    assert v.status == "UNSUPPORTED" and "year attribution" in v.reason
+
+
+def test_negative_derived_result_cannot_be_claimed_as_positive_growth():
+    v = verdict("Corvane's net income grew by 3,865 million in 2024.", cite("ni", f"{NI24} | {NI23}"),
+                calculation="41,238 - 45,103 = -3,865")
+    assert v.status == "NUMERIC_MISMATCH" and "negative" in v.reason

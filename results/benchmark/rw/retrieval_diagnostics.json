@@ -1,0 +1,1493 @@
+[
+  {
+    "id": "rw_aapl_accumulated_deficit_2023",
+    "question": "What was Apple's accumulated deficit as of September 30, 2023?",
+    "candidates": {
+      "apple_2023_10k_statements:p3:table:03:row:01": {
+        "pages": [
+          3
+        ],
+        "page_hit": true,
+        "facts_present": [
+          "214"
+        ],
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "fused": 1,
+          "reranked": 17
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:04": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 2,
+          "fused": 17,
+          "reranked": 13
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:03": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 3,
+          "dense": 16,
+          "fused": 6,
+          "reranked": 11
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:05": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [
+          "214"
+        ],
+        "ranks": {
+          "bm25": 4,
+          "dense": 17,
+          "fused": 8,
+          "reranked": 16
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:10": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 5,
+          "dense": 9,
+          "fused": 4,
+          "reranked": 4
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:14": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 6,
+          "dense": 3,
+          "fused": 3,
+          "reranked": 2
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:06": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 7,
+          "dense": 2,
+          "fused": 2,
+          "reranked": 6
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:01": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 8,
+          "dense": 19,
+          "fused": 14,
+          "reranked": 7
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:00": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 9,
+          "dense": 7,
+          "fused": 5,
+          "reranked": 3
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:13": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 10,
+          "dense": 8,
+          "fused": 7,
+          "reranked": 9
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:16": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 11,
+          "dense": 11,
+          "fused": 10,
+          "reranked": 1
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:15": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 12,
+          "dense": 14,
+          "fused": 12,
+          "reranked": 8
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:11": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 13,
+          "dense": 13,
+          "fused": 13,
+          "reranked": 14
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:07": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 14,
+          "dense": 10,
+          "fused": 11,
+          "reranked": 12
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:02": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 15
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:09": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 16,
+          "dense": 12,
+          "fused": 15,
+          "reranked": 15
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:08": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 17,
+          "dense": 18,
+          "fused": 16,
+          "reranked": 10
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:12": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 18,
+          "dense": 4,
+          "fused": 9,
+          "reranked": 5
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:17": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 19
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:18": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 20
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:02": {
+        "pages": [
+          3
+        ],
+        "page_hit": true,
+        "facts_present": [],
+        "ranks": {
+          "dense": 5,
+          "fused": 18,
+          "reranked": 18
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:04": {
+        "pages": [
+          3
+        ],
+        "page_hit": true,
+        "facts_present": [],
+        "ranks": {
+          "dense": 6,
+          "fused": 19,
+          "reranked": 19
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:part2:row:00": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 15,
+          "fused": 20,
+          "reranked": 20
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:part3:row:01": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 20
+        }
+      }
+    }
+  },
+  {
+    "id": "rw_aapl_total_liabilities_2022",
+    "question": "What were Apple's total liabilities as of September 24, 2022?",
+    "candidates": {
+      "apple_2023_10k_statements:p3:table:03:row:04": {
+        "pages": [
+          3
+        ],
+        "page_hit": true,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "fused": 1,
+          "reranked": 3
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:05": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 2,
+          "fused": 17,
+          "reranked": 17
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:02": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 3,
+          "dense": 20,
+          "fused": 7,
+          "reranked": 16
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:09": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 4,
+          "dense": 9,
+          "fused": 3,
+          "reranked": 15
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:03": {
+        "pages": [
+          3
+        ],
+        "page_hit": true,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 5,
+          "dense": 4,
+          "fused": 2,
+          "reranked": 18
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:04": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 6,
+          "fused": 19,
+          "reranked": 11
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:03": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 7,
+          "fused": 20,
+          "reranked": 14
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:10": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 8,
+          "dense": 14,
+          "fused": 8,
+          "reranked": 4
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:14": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 9,
+          "dense": 5,
+          "fused": 4,
+          "reranked": 1
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:06": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 10,
+          "dense": 7,
+          "fused": 5,
+          "reranked": 5
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:01": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 11
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:00": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 12,
+          "dense": 6,
+          "fused": 6,
+          "reranked": 2
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:13": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 13,
+          "dense": 11,
+          "fused": 9,
+          "reranked": 6
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:16": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 14,
+          "dense": 12,
+          "fused": 11,
+          "reranked": 7
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:15": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 15,
+          "dense": 16,
+          "fused": 13,
+          "reranked": 9
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:11": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 16,
+          "dense": 10,
+          "fused": 10,
+          "reranked": 13
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:07": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 17,
+          "dense": 19,
+          "fused": 14,
+          "reranked": 10
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:08": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 18,
+          "dense": 18,
+          "fused": 15,
+          "reranked": 12
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:12": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 19,
+          "dense": 8,
+          "fused": 12,
+          "reranked": 8
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:17": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 20
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:01": {
+        "pages": [
+          3
+        ],
+        "page_hit": true,
+        "facts_present": [],
+        "ranks": {
+          "dense": 2,
+          "fused": 16,
+          "reranked": 20
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:02": {
+        "pages": [
+          3
+        ],
+        "page_hit": true,
+        "facts_present": [],
+        "ranks": {
+          "dense": 3,
+          "fused": 18,
+          "reranked": 19
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:00": {
+        "pages": [
+          3
+        ],
+        "page_hit": true,
+        "facts_present": [],
+        "ranks": {
+          "dense": 13
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:part3:row:01": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 15
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:part2:row:00": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 17
+        }
+      }
+    }
+  },
+  {
+    "id": "rw_aapl_buybacks_2023",
+    "question": "How much did Apple spend on repurchases of common stock in fiscal 2023?",
+    "candidates": {
+      "berkshire_hathaway_2023_shareholder_letter:p7:text:024": {
+        "pages": [
+          7
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 1,
+          "fused": 2,
+          "reranked": 20
+        }
+      },
+      "berkshire_hathaway_2023_shareholder_letter:p8:text:026": {
+        "pages": [
+          8
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 2,
+          "fused": 4,
+          "reranked": 11
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:10": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 3,
+          "fused": 5,
+          "reranked": 16
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:15": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 4,
+          "fused": 7,
+          "reranked": 17
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:05": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 5,
+          "fused": 10,
+          "reranked": 14
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:00": {
+        "pages": [
+          3
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 6,
+          "dense": 1,
+          "fused": 1,
+          "reranked": 1
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:17": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 7,
+          "fused": 12,
+          "reranked": 10
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:01": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 8,
+          "fused": 15,
+          "reranked": 19
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:03": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 9,
+          "fused": 17,
+          "reranked": 18
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:13": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 10,
+          "fused": 19,
+          "reranked": 15
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:08": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 11
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:04": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 12
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:14": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 13
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:09": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 14
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:11": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 15
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:16": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 16
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:06": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 17
+        }
+      },
+      "berkshire_hathaway_2023_shareholder_letter:p1:text:001": {
+        "pages": [
+          1
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 18
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:00": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 19
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p4:table:04:row:02": {
+        "pages": [
+          4
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 20
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:01": {
+        "pages": [
+          3
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 2,
+          "fused": 3,
+          "reranked": 13
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:04": {
+        "pages": [
+          3
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 3,
+          "fused": 6,
+          "reranked": 6
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:00": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 4,
+          "fused": 8,
+          "reranked": 3
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:14": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 5,
+          "fused": 9,
+          "reranked": 2
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:part2:row:00": {
+        "pages": [
+          4
+        ],
+        "page_hit": true,
+        "facts_present": [],
+        "ranks": {
+          "dense": 6,
+          "fused": 11,
+          "reranked": 9
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:16": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 7,
+          "fused": 13,
+          "reranked": 4
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:02": {
+        "pages": [
+          3
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 8,
+          "fused": 14,
+          "reranked": 12
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:06": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 9,
+          "fused": 16,
+          "reranked": 7
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:13": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 10,
+          "fused": 18,
+          "reranked": 8
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:12": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 11,
+          "fused": 20,
+          "reranked": 5
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:15": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 12
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:part3:row:01": {
+        "pages": [
+          4
+        ],
+        "page_hit": true,
+        "facts_present": [],
+        "ranks": {
+          "dense": 13
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:07": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 14
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:03": {
+        "pages": [
+          3
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 15
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:05": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 16
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:08": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 17
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:09": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 18
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:11": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 19
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:03": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 20
+        }
+      }
+    }
+  },
+  {
+    "id": "rw_aapl_investing_cash_2022",
+    "question": "What was Apple's cash generated by or used in investing activities in fiscal 2022?",
+    "candidates": {
+      "berkshire_hathaway_2023_10k_statements:p5:table:05:row:21": {
+        "pages": [
+          5
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 1,
+          "fused": 2,
+          "reranked": 1
+        }
+      },
+      "berkshire_hathaway_2023_shareholder_letter:p7:text:024": {
+        "pages": [
+          7
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 2,
+          "fused": 4,
+          "reranked": 20
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p5:table:05:row:20": {
+        "pages": [
+          5
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 3,
+          "fused": 6,
+          "reranked": 3
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p5:table:05:row:18": {
+        "pages": [
+          5
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 4,
+          "fused": 7,
+          "reranked": 2
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p5:table:05:row:13": {
+        "pages": [
+          5
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 5,
+          "fused": 9,
+          "reranked": 9
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p5:table:05:row:14": {
+        "pages": [
+          5
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 6,
+          "fused": 12,
+          "reranked": 6
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p5:table:05:row:16": {
+        "pages": [
+          5
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 7,
+          "fused": 13,
+          "reranked": 8
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p5:table:05:row:19": {
+        "pages": [
+          5
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 8,
+          "fused": 16,
+          "reranked": 4
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p5:table:05:row:15": {
+        "pages": [
+          5
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 9,
+          "fused": 18,
+          "reranked": 7
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p5:table:05:row:17": {
+        "pages": [
+          5
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 10,
+          "fused": 20,
+          "reranked": 5
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:17": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 11
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:18": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 12
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p5:table:05:row:31": {
+        "pages": [
+          5
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 13
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p5:table:05:row:29": {
+        "pages": [
+          5
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 14
+        }
+      },
+      "berkshire_hathaway_2023_shareholder_letter:p14:text:045": {
+        "pages": [
+          14
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 15
+        }
+      },
+      "berkshire_hathaway_2023_shareholder_letter:p1:text:001": {
+        "pages": [
+          1
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 16
+        }
+      },
+      "berkshire_hathaway_2023_shareholder_letter:p5:text:016": {
+        "pages": [
+          5
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 17
+        }
+      },
+      "apple_2023_10k_statements:p4:text:006": {
+        "pages": [
+          4
+        ],
+        "page_hit": true,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 18,
+          "dense": 3,
+          "fused": 1,
+          "reranked": 18
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p5:table:05:row:26": {
+        "pages": [
+          5
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 19
+        }
+      },
+      "berkshire_hathaway_2023_10k_statements:p5:table:05:row:12": {
+        "pages": [
+          5
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "bm25": 20
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:part2:row:00": {
+        "pages": [
+          4
+        ],
+        "page_hit": true,
+        "facts_present": [],
+        "ranks": {
+          "dense": 1,
+          "fused": 3,
+          "reranked": 15
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:part3:row:01": {
+        "pages": [
+          4
+        ],
+        "page_hit": true,
+        "facts_present": [],
+        "ranks": {
+          "dense": 2,
+          "fused": 5,
+          "reranked": 13
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:04": {
+        "pages": [
+          3
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 4,
+          "fused": 8,
+          "reranked": 14
+        }
+      },
+      "apple_2023_10k_statements:p3:text:005": {
+        "pages": [
+          3
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 5,
+          "fused": 10,
+          "reranked": 10
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:01": {
+        "pages": [
+          3
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 6,
+          "fused": 11,
+          "reranked": 19
+        }
+      },
+      "apple_2023_10k_statements:p4:text:007": {
+        "pages": [
+          4
+        ],
+        "page_hit": true,
+        "facts_present": [],
+        "ranks": {
+          "dense": 7,
+          "fused": 14,
+          "reranked": 12
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:00": {
+        "pages": [
+          3
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 8,
+          "fused": 15,
+          "reranked": 17
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:12": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 9,
+          "fused": 17,
+          "reranked": 11
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:02": {
+        "pages": [
+          3
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 10,
+          "fused": 19,
+          "reranked": 16
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:14": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 11
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:13": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 12
+        }
+      },
+      "apple_2023_10k_statements:p3:table:03:row:03": {
+        "pages": [
+          3
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 13
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:00": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 14
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:16": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 15
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:06": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 16
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:11": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 17
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:10": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 18
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:15": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 19
+        }
+      },
+      "apple_2023_10k_statements:p2:table:02:row:07": {
+        "pages": [
+          2
+        ],
+        "page_hit": false,
+        "facts_present": [],
+        "ranks": {
+          "dense": 20
+        }
+      }
+    }
+  }
+]

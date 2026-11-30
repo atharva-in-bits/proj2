@@ -15,12 +15,8 @@ __pycache__/
 *.so
 .pytest_cache/
 
-# IDE & local tooling
+# IDE
 .idea/
-.vibe-wise/
-AGENTS.md
-Claude.md
-main.py
 
 # Persistent index (docstore, manifest, embedded Qdrant)
 storage/

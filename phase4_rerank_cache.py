@@ -25,6 +25,7 @@ import json
 import logging
 import os
 import re
+import sys
 import time
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -39,7 +40,7 @@ from pydantic import Field, PrivateAttr
 
 from phase1_naive_rag import (
     EVAL_SETS, ROOT, TOP_K, add_common_args, build_llm_client, evaluate, print_report, run_metadata,
-    save_results,
+    retrieval_metrics, save_results,
 )
 from phase3_hybrid_rag import CANDIDATES, RRF_K, HybridIndex
 from rag_core import EMBED_MODEL, chunk_id, llm_text, node_pages
@@ -114,24 +115,49 @@ class CrossEncoderReranker(BaseNodePostprocessor):
 class RetrievalTrace:
     """Everything one retrieval produced, for the API response and the benchmark."""
     final: list[NodeWithScore]
-    candidates: list[NodeWithScore]               # the fused top-20 the reranker saw
+    candidates: list[NodeWithScore]               # fused results before optional reranking
     timings_ms: dict[str, float] = field(default_factory=dict)
 
 
 class RerankedHybridIndex(HybridIndex):
-    """Two-stage retriever: hybrid RRF top-20, then cross-encoder top-4."""
+    """Retrieve fused hybrid candidates and optionally rescore them with a cross-encoder."""
 
     def __init__(self, dense=None, reranker: CrossEncoderReranker | None = None,
-                 candidates: int = RERANK_CANDIDATES) -> None:
+                 candidates: int = RERANK_CANDIDATES, *, rerank_enabled: bool = True) -> None:
         super().__init__(dense)
-        self.reranker = reranker or CrossEncoderReranker()
+        self.reranker = (reranker or CrossEncoderReranker()) if rerank_enabled else None
         self.candidates = candidates
+
+    def diagnose(self, item: dict) -> dict:
+        """Report each candidate's rank within the retained list at each stage."""
+        bundle = QueryBundle(item["user_input"])
+        hybrid = self.hybrid_retriever(None, self.candidates)
+        fused = hybrid.retrieve(bundle)
+        stages = {**hybrid.candidate_lists, "fused": fused}
+        if self.reranker is not None:
+            # Reuse the loaded model; keep all candidates for inspection instead of truncating at four.
+            inspect = self.reranker.model_copy(update={"top_n": len(fused)})
+            stages["reranked"] = inspect.postprocess_nodes(fused, query_bundle=bundle)
+        candidates = {}
+        for stage, hits in stages.items():
+            for rank, hit in enumerate(hits, 1):
+                cid = chunk_id(hit.node)
+                if cid not in candidates:
+                    metrics = retrieval_metrics(item, [hit])
+                    candidates[cid] = {"pages": node_pages(hit.node), "page_hit": metrics.get("page_hit"),
+                                       "facts_present": [fact for fact in item.get("key_facts", [])
+                                                         if fact not in metrics.get("facts_missing", [])],
+                                       "ranks": {}}
+                candidates[cid]["ranks"][stage] = rank
+        return {"id": item["id"], "question": item["user_input"], "candidates": candidates}
 
     def retrieve_with_trace(self, query: str | QueryBundle, k: int = TOP_K,
                             document_ids: Iterable[str] | None = None) -> RetrievalTrace:
         bundle = query if isinstance(query, QueryBundle) else QueryBundle(query)
         hybrid = self.hybrid_retriever(document_ids, self.candidates)
         candidates = hybrid.retrieve(bundle)
+        if self.reranker is None:
+            return RetrievalTrace(candidates[:k], candidates, {**hybrid.timings_ms, "rerank": 0.0})
         t = time.perf_counter()
         final = self.reranker.postprocess_nodes(candidates, query_bundle=bundle)[:k]
         timings = {**hybrid.timings_ms, "rerank": (time.perf_counter() - t) * 1000}
@@ -249,6 +275,18 @@ _CURRENCY = {"$": "usd", "usd": "usd", "dollar": "usd", "dollars": "usd", "€":
 _CURRENCY_RE = re.compile(r"[$€£¥₹]|\b(?:usd|dollars?|eur|euros?|gbp|pounds?|yen|jpy|inr|rupees?)\b")
 
 
+# These qualifiers change the scope or accounting basis even when the metric is identical.
+_FINANCIAL_QUALIFIERS = {
+    "domestic": r"domestic", "international": r"international|foreign",
+    "continuing": r"continuing operations", "discontinued": r"discontinued operations",
+    "adjusted": r"adjusted", "non_gaap": r"non[- ]gaap", "unadjusted": r"unadjusted", "gaap": r"gaap",
+    "pro_forma": r"pro[- ]forma", "budget": r"budget(?:ed)?", "forecast": r"forecast(?:ed)?|projected",
+    "services": r"services?", "products": r"products?", "software": r"software", "hardware": r"hardware",
+    "cloud": r"cloud", "subscription": r"subscriptions?",
+}
+_QUALIFIER_PATTERNS = {name: re.compile(rf"\b(?:{pattern})\b") for name, pattern in _FINANCIAL_QUALIFIERS.items()}
+
+
 def extract_guard_signature(query: str, known_entities: Iterable[str] = ()) -> dict[str, Any]:
     """Exact-match features of a query. Two queries may share a cache entry only if ALL match.
 
@@ -284,6 +322,7 @@ def extract_guard_signature(query: str, known_entities: Iterable[str] = ()) -> d
     return {
         "years": sorted(years), "quarters": sorted(quarters), "numbers": sorted(numbers),
         "codes": sorted(codes), "tickers": sorted(tickers), "entities": sorted(entities),
+        "qualifiers": sorted(name for name, pattern in _QUALIFIER_PATTERNS.items() if pattern.search(plain)),
         "negated": bool(_NEGATION.search(query)),
         "metrics": sorted(metrics),
         "polarity": sorted({_POLARITY_WORDS[w] for w in _POLARITY_RE.findall(plain)}),
@@ -514,7 +553,8 @@ def run_cache_demo(index: RerankedHybridIndex, cache: RedisSemanticCache) -> Non
         if hit is None:
             trace = index.retrieve_with_trace(q, document_ids=sc.document_ids or None)
             cache.store(q, vec, sc, {"chunk_ids": [chunk_id(n.node) for n in trace.final]})
-            status, top = "MISS (hybrid + rerank)", chunk_id(trace.final[0].node) if trace.final else "-"
+            status = "MISS (hybrid + rerank)" if index.reranker is not None else "MISS (hybrid)"
+            top = chunk_id(trace.final[0].node) if trace.final else "-"
         else:
             status, top = f"HIT sim={hit.similarity:.4f} <- '{hit.matched_query}'", hit.payload["chunk_ids"][0]
         print(f"  [{label:<22}] {(time.perf_counter() - t0) * 1000:7.1f} ms | {status} | top={top}")
@@ -525,13 +565,30 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Phase 4: cross-encoder reranking + Redis semantic cache")
     add_common_args(parser)
     parser.set_defaults(repeats=3)
+    parser.add_argument("--rerank", action=argparse.BooleanOptionalAction, default=True,
+                        help="rescore fused candidates with the cross-encoder (default: enabled)")
     parser.add_argument("--demo-cache", action="store_true", help="run the semantic cache hit/miss demo and exit")
+    parser.add_argument("--diagnose", nargs="+", metavar="QUESTION_ID",
+                        help="print evidence ranks for selected evaluation questions as JSON")
     args = parser.parse_args()
     eval_path, pdfs = EVAL_SETS[args.eval]
 
-    print(f"[1/3] Ingestion + hybrid indexes + loading {RERANK_MODEL} ...")
-    index = RerankedHybridIndex()
+    retrieval = f"hybrid BM25+dense (RRF k={RRF_K}, top {RERANK_CANDIDATES})"
+    if args.rerank:
+        retrieval += f" -> {RERANK_MODEL}"
+    if args.diagnose:
+        items = {item["id"]: item for item in json.loads(eval_path.read_text(encoding="utf-8"))["items"]}
+        unknown = set(args.diagnose) - items.keys()
+        if unknown:
+            parser.error(f"unknown question IDs for {args.eval}: {sorted(unknown)}")
+    print(f"[1/3] Building index for {retrieval} ...", file=sys.stderr if args.diagnose else sys.stdout)
+    index = RerankedHybridIndex(rerank_enabled=args.rerank)
     build_ms = index.build_from_pdfs(pdfs)
+
+    if args.diagnose:
+        diagnostics = [index.diagnose(items[qid]) for qid in args.diagnose]
+        print(json.dumps(diagnostics, indent=2))
+        return
 
     if args.demo_cache:
         cache = RedisSemanticCache(embedder=index.embed_model, namespace="larp:p4demo:",
@@ -545,7 +602,8 @@ def main() -> None:
         trace = index.retrieve_with_trace(args.ask)
         print(f"  timings: { {k: round(v, 1) for k, v in trace.timings_ms.items()} }")
         for n in trace.final:
-            print(f"  {chunk_id(n.node):<44} pages={node_pages(n.node)}  rerank={n.score:.4f}")
+            score_type = "rerank" if args.rerank else "rrf"
+            print(f"  {chunk_id(n.node):<44} pages={node_pages(n.node)}  {score_type}={n.score:.4f}")
             if args.show_chunks:
                 print("    | " + llm_text(n.node).replace("\n", "\n    | "))
         return
@@ -554,11 +612,12 @@ def main() -> None:
     report = evaluate(index, llm, args.repeats, eval_path, args.llm_delay)
     config = {"eval": args.eval, "num_docs": len(pdfs), "num_chunks": len(index.corpus.nodes),
               "index_build_ms": build_ms, "mode": mode, "chunking": "structured (Phase 2)",
-              "retrieval": f"hybrid BM25+dense (RRF k={RRF_K}, top {RERANK_CANDIDATES}) -> {RERANK_MODEL} top {TOP_K}",
+              "retrieval": f"{retrieval} top {TOP_K}", "rerank_enabled": args.rerank,
               "top_k": TOP_K, "embed_model": EMBED_MODEL, "llm_model": llm.model if llm else None,
               "corpus_version": index.corpus.version, **run_metadata()}
-    print_report(report, config, title="PHASE 4 -- CROSS-ENCODER RERANKING")
-    print(f"\nSaved -> {save_results('phase4_rerank', config, report).relative_to(ROOT)}")
+    phase = "phase4_rerank" if args.rerank else "phase4_no_rerank"
+    print_report(report, config, title=f"PHASE 4 -- {retrieval}")
+    print(f"\nSaved -> {save_results(phase, config, report).relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

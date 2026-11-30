@@ -62,28 +62,24 @@ Honest boundaries of what is implemented and verified. Each item says what happe
   more"). A miss only costs latency.
 - **Old-version entries are not deleted** on corpus change. They become unreachable (version is in the
   key) and expire by TTL.
-- **Real Redis was not exercised on the development machine** (no Redis server, Docker or WSL distribution
-  available). `tests/test_external.py` has six real-Redis tests (semantic hit and guard misses, TTL
-  enforced by Redis, document-scope isolation, corpus/pipeline-version invalidation, recovery after a
-  server-side disconnect, outage). They are skipped unless `REDIS_URL` is set, so their status is
-  **pending**. Every cache test that ran used FakeRedis, and the cold/warm cache benchmark ran on the
-  labelled FakeRedis fallback.
+- Six integration tests passed against an isolated Redis 8.12.0 server over loopback on 2026-11-30.
+  They cover TTL, scope isolation, invalidation, semantic hits, connection recovery and outage behavior.
+  The cache quality and warm-hit contention measurements use isolated FakeRedis with real BGE embeddings.
 
 ## Verification
 - **NLI reduces unsupported claims; it does not guarantee correctness.** `nli-deberta-v3-small` is a small
   MNLI model. It can miss subtle contradictions and is unreliable on numbers, hence the deterministic
   checks.
 - **Numeric checks are conservative.** A claim that rescales a value ("$41.2 billion" for "41,238 in
-  millions") is rejected, because 41.2 is not in the evidence. A percent sign is not compared ("32.9" vs
-  "32.9%").
+  millions") is rejected, because 41.2 is not in the evidence. Explicit percent, percentage-point and basis-point claims are checked against the unit of the
+  cited table value. Implicit rates in prose and unit conversions remain limitations.
 - **Sign words are a heuristic.** A value that is negative in the evidence passes only if the claim gives
   it a sign or a loss/decline word within about 60 characters before it. A loss word that refers to
   something else in the same sentence can excuse a sign error.
 - **Operand meaning** (since 2026-11-29): each number in a direct table claim and each operand of a derived
   claim must come from a cited row whose metric the claim names, a column whose year the claim names (the
-  year before is allowed for change claims), and, across documents, a company the claim names. Not
-  checked: which side of a comparison an operand is on ("A exceeded B" vs "B exceeded A" with the same
-  numbers), and the meaning of prose numbers in non-derived claims (left to NLI). An operand that occurs
+  year before is allowed for change claims), and, across documents, a company the claim names. Simple comparisons also bind the named companies and explicit years on each side to the cited values, negative derived results cannot be claimed as positive without a decline word, and table cells with multiple merged values or blank column headers are flagged `UNSUPPORTED` for year attribution.
+  More complex comparative language and the meaning of prose numbers remain limitations. An operand that occurs
   only in a sentence without a financial metric word is flagged UNSUPPORTED, even when the claim is right
   ("revenue per employee"). NLI is not applied to derived claims.
 - **Strictness costs coverage.** Claims with an imperfect quote are rejected, not repaired, so a correct
@@ -92,9 +88,9 @@ Honest boundaries of what is implemented and verified. Each item says what happe
 ## Serving
 - **Single process.** Indexes and models live in memory per process. With multiple uvicorn workers each
   worker loads its own copy of all three models (memory use was not measured).
-- **Concurrency** is bounded by `MAX_CONCURRENT_INFERENCE` (default 2). Throughput was not load-tested.
-- **No authentication, authorization or multi-tenancy.** Any client can query any indexed document and
-  clear the cache. `document_ids` is a retrieval filter, not an access control.
+- **Concurrency** is bounded by `MAX_CONCURRENT_INFERENCE` (default 2). The warm-hit contention run uses one and four concurrent clients with real query embeddings.
+  Full HTTP throughput with mixed cache misses, generation and verification remains unmeasured.
+- **Static token auth when configured.** Setting `LARP_API_TOKENS` (or `APP_ENV=production`) enforces Bearer / `X-API-Key` authentication, server-side `document_ids` authorization (which also isolates semantic cache keys), and admin permission for `DELETE /cache`. Without `LARP_API_TOKENS` in `development`, endpoints remain open for local demos; there is no user database, JWT/OAuth issuer, or token rotation yet.
 - **In-memory Qdrant (default) re-parses and re-embeds on every start.** Use `QDRANT_PATH` or
   `QDRANT_URL` to persist (reload is covered by `test_persistent_qdrant_reloads_without_reembedding`).
 

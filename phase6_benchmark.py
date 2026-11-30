@@ -238,7 +238,24 @@ def build_ragas_metrics():
     from ragas.llms import llm_factory
     from ragas.metrics.collections import AnswerRelevancy, ContextRecall, Faithfulness
 
-    client = AsyncOpenAI(api_key=os.environ["GEMINI_API_KEY"], base_url=GEMINI_OPENAI_URL, max_retries=5)
+    # Each metric can send multiple judge requests. Limit actual HTTP requests, including retries.
+    from openai import DefaultAsyncHttpxClient
+
+    rpm = int(os.getenv("RAGAS_REQUESTS_PER_MINUTE", "0"))
+    if rpm < 0:
+        raise ValueError("RAGAS_REQUESTS_PER_MINUTE must be nonnegative")
+    lock = asyncio.Lock()
+    next_start = 0.0
+
+    async def pace_request(request):
+        nonlocal next_start
+        async with lock:
+            await asyncio.sleep(max(0.0, next_start - time.monotonic()))
+            next_start = time.monotonic() + 60 / rpm
+
+    transport = DefaultAsyncHttpxClient(event_hooks={"request": [pace_request]} if rpm else {})
+    client = AsyncOpenAI(api_key=os.environ["GEMINI_API_KEY"], base_url=GEMINI_OPENAI_URL,
+                         http_client=transport, max_retries=5)
     judge_model = os.getenv("RAGAS_JUDGE_MODEL", os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"))
     judge = llm_factory(judge_model, provider="openai", client=client, max_tokens=2048)
     embeddings = HuggingFaceEmbeddings(model=EMBED_MODEL)
@@ -259,33 +276,60 @@ async def grade_row(row: dict, metrics: dict, gate: asyncio.Semaphore) -> dict:
     }
     scores, errors = {}, {}
     for name, call in calls.items():
+        if name not in metrics:
+            continue
         async with gate:
             try:
-                scores[name] = float((await call()).value)
+                score = float((await call()).value)
+                if not math.isfinite(score):
+                    raise ValueError("judge returned a non-finite score")
+                scores[name] = score
             except Exception as e:  # isolate judge failures per metric
-                scores[name], errors[name] = float("nan"), f"{type(e).__name__}: {str(e)[:120]}"
+                scores[name], errors[name] = None, f"{type(e).__name__}: {str(e)[:120]}"
     return {"scores": scores, "errors": errors}
 
 
 async def grade_phase(path: Path, metrics: dict, judge_model: str, concurrency: int) -> None:
     data = json.loads(path.read_text(encoding="utf-8"))
     rows = [r for r in data["questions"] if r["answerable"] and r.get("answer") and r.get("contexts")]
+    if concurrency < 1:
+        raise ValueError("judge concurrency must be positive")
+    if not rows:
+        print(f"  {path}: no saved answers with contexts to grade")
+        return
     gate = asyncio.Semaphore(concurrency)
-    print(f"  grading {data['phase']} ({len(rows)} answers) ...")
-    results = await asyncio.gather(*(grade_row(r, metrics, gate) for r in rows))
-    for r, res in zip(rows, results):
-        r["ragas"] = res["scores"]
-        if res["errors"]:
-            r["ragas_errors"] = res["errors"]
-    data["ragas"] = {"judge_model": judge_model, "graded_rows": len(rows),
-                     "failed_scores": sum(len(r.get("ragas_errors", {})) for r in rows),
-                     **{m: _nanmean([r["ragas"][m] for r in rows]) for m in metrics}}
-    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
-
-
-def _nanmean(values: list[float]) -> float | None:
-    clean = [v for v in values if not math.isnan(v)]
-    return sum(clean) / len(clean) if clean else None
+    same_judge = data.get("ragas", {}).get("judge_model") == judge_model
+    for row in rows:
+        if same_judge:
+            # Earlier runs stored NaN for judge failures. Retry these like JSON nulls.
+            for name, score in row.get("ragas", {}).items():
+                if score is not None and not math.isfinite(score):
+                    row["ragas"][name] = None
+        else:
+            row.pop("ragas", None)
+            row.pop("ragas_errors", None)
+    pending = [row for row in rows if any(row.get("ragas", {}).get(m) is None for m in metrics)]
+    print(f"  grading {data['phase']} ({len(pending)} of {len(rows)} rows pending) ...", flush=True)
+    for start in range(0, len(pending), concurrency):
+        batch = pending[start:start + concurrency]
+        jobs = [grade_row(row, {m: metric for m, metric in metrics.items()
+                                if row.get("ragas", {}).get(m) is None}, gate) for row in batch]
+        for row, result in zip(batch, await asyncio.gather(*jobs)):
+            row.setdefault("ragas", {}).update(result["scores"])
+            if result["errors"]:
+                row["ragas_errors"] = result["errors"]
+            else:
+                row.pop("ragas_errors", None)
+        complete = sum(all(r.get("ragas", {}).get(m) is not None for m in metrics) for r in rows)
+        data["ragas"] = {"judge_model": judge_model, "eligible_rows": len(rows), "graded_rows": complete,
+                         "failed_scores": sum(len(r.get("ragas_errors", {})) for r in rows)}
+        for metric in metrics:
+            values = [r["ragas"][metric] for r in rows if r.get("ragas", {}).get(metric) is not None]
+            data["ragas"][metric] = sum(values) / len(values) if values else None
+        temporary = path.with_suffix(".json.tmp")
+        temporary.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        temporary.replace(path)
+        print(f"    {data['phase']}: {complete}/{len(rows)} fully graded", flush=True)
 
 
 # --------------------------------------------------------------------------- #
