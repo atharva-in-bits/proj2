@@ -72,7 +72,10 @@ Honest boundaries of what is implemented and verified. Each item says what happe
   checks.
 - **Numeric checks are conservative.** A claim that rescales a value ("$41.2 billion" for "41,238 in
   millions") is rejected, because 41.2 is not in the evidence. Explicit percent, percentage-point and basis-point claims are checked against the unit of the
-  cited table value. Implicit rates in prose and unit conversions remain limitations.
+  cited table value. For derived percentages, the verifier converts the unrounded ratio to percent
+  before checking the claim at its displayed precision. It handles simple quotients such as net
+  income divided by revenue and relative changes such as (new − old) divided by old. More complex
+  formulas can be withheld even when correct. Implicit rates in prose remain a limitation.
 - **Sign words are a heuristic.** A value that is negative in the evidence passes only if the claim gives
   it a sign or a loss/decline word within about 60 characters before it. A loss word that refers to
   something else in the same sentence can excuse a sign error.

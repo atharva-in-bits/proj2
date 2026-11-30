@@ -56,7 +56,7 @@ NLI_MODEL = "cross-encoder/nli-deberta-v3-small"
 ENTAILMENT_THRESHOLD = float(os.getenv("NLI_ENTAILMENT_THRESHOLD", "0.50"))
 CONTRADICTION_THRESHOLD = float(os.getenv("NLI_CONTRADICTION_THRESHOLD", "0.50"))
 MIN_QUOTE_CHARS = 8
-PIPELINE_VERSION = f"grounded-v4/{INGESTION_VERSION}"   # part of every cache key
+PIPELINE_VERSION = f"grounded-v5/{INGESTION_VERSION}"   # part of every cache key
 
 
 # --------------------------------------------------------------------------- #
@@ -89,7 +89,7 @@ Rules:
    or a table cell such as "Years ended Dec 31, 2023: 41,238") -- never from the "Context:" line, never paraphrased.
 3. Copy numbers exactly as written. Say "million" only if the chunk's units say amounts are in millions.
 4. If a claim needs arithmetic or a comparison, write it in `calculation` using only numbers that appear in the
-   cited quotes, e.g. "52,933 / 161,075 * 100 = 32.9" or "223,098 > 161,075".
+   cited quotes, e.g. "52,933 / 161,075 * 100 = 32.9%" or "223,098 > 161,075".
 5. If the chunks do not contain the answer, return claims=[] and insufficient_evidence=true.
    Never use outside knowledge."""
 
@@ -258,7 +258,8 @@ def evidence_window(check: CitationCheck) -> str:
 # 3. Numeric checks (deterministic)
 # --------------------------------------------------------------------------- #
 # Signs: "-256", "−256" (U+2212), "–40" (en dash, datasheets) and accounting "(256)" are negative.
-_NUM = re.compile(r"(?<![\w.])(\()?([-−–])?[$€£]?(\d+(?:,\d{3})*(?:\.\d+)?)(\))?(%)?")
+_MAGNITUDE = r"(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+)"
+_NUM = re.compile(rf"(?<![\w.])(\()?([-−–])?[$€£]?({_MAGNITUDE})(\))?(%)?")
 _SCALE = re.compile(r"\b(thousand|million|billion)s?\b", re.IGNORECASE)
 _YEARS = re.compile(r"(?<![\d,.])(?:19|20)\d{2}(?!\d|,\d|\.\d)")   # "in 2023." is a year; "2,023" / "20.23" are not
 # A claim can state a negative amount in words instead of a sign: "a net loss of 21,998".
@@ -521,7 +522,7 @@ def _eval_expr(node: ast.AST) -> float | bool:
     raise ValueError("unsupported expression")
 
 
-_CALC_NUM = re.compile(r"(?<![\w.])(\d+(?:,\d{3})*(?:\.\d+)?)")
+_CALC_NUM = re.compile(rf"(?<![\w.])({_MAGNITUDE})")
 
 
 def _used_as_negative(expr: str, pos: int) -> bool:
@@ -594,6 +595,49 @@ def check_operands(claim: str, calculation: str, evidence: str,
     return check_value_semantics(claim, list(dict.fromkeys(values)), checks, derived=True)
 
 
+def _percent_numbers(text: str) -> list[re.Match]:
+    """Numbers explicitly followed by a percentage unit, excluding percentage points."""
+    matches = []
+    for number in _NUM.finditer(text):
+        suffix = _RATE_UNIT.match(text[number.end():].lstrip())
+        if number.group(5) or (suffix and rate_unit(suffix.group()) == "percent"):
+            matches.append(number)
+    return matches
+
+
+def _without_percent_factor(node: ast.AST) -> ast.AST:
+    """Recognize an explicit percent conversion on either side of a multiplication."""
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
+        for factor, operand in ((node.left, node.right), (node.right, node.left)):
+            if isinstance(factor, ast.Constant) and factor.value == 100:
+                return operand
+    return node
+
+
+def _percentage_value(expression: ast.AST) -> float | None:
+    """Independently convert a simple financial ratio, including (new - old) / old, to percent."""
+    ratio = _without_percent_factor(expression)
+    if not isinstance(ratio, ast.BinOp) or not isinstance(ratio.op, ast.Div):
+        return None
+    numerator = _without_percent_factor(ratio.left)
+    if ratio is not expression and numerator is not ratio.left:
+        return None
+    # Nested products or divisions can carry another conversion. Their units are ambiguous.
+    for amount in (numerator, ratio.right):
+        if any(isinstance(op, (ast.Mult, ast.Div, ast.Compare)) for op in ast.walk(amount)):
+            return None
+    return 100 * _eval_expr(numerator) / _eval_expr(ratio.right)
+
+
+def _matches_percent(value: float, number: re.Match, text: str) -> bool:
+    magnitude = Decimal(number.group(3).replace(",", ""))
+    negative = number.group(2) or (number.group(1) and number.group(4))
+    if negative or (value < 0 and _claims_negative_in_words(text, number.start())):
+        magnitude = -magnitude
+    tolerance = 0.5 * 10 ** magnitude.as_tuple().exponent + 1e-9
+    return abs(value - float(magnitude)) <= tolerance
+
+
 def check_calculation(claim: str, calculation: str, evidence: str) -> str | None:
     """Derived claim check. Every operand must be a quoted number, the arithmetic must reproduce
     the stated result (to its stated precision), and the claim may only use operands or that result."""
@@ -606,9 +650,10 @@ def check_calculation(claim: str, calculation: str, evidence: str) -> str | None
     missing = [o for o in operands if o not in evidence_values and o not in UNIT_CONSTANTS]
     if missing:
         return f"calculation operand(s) {missing} are not in the cited evidence"
-    expr = re.sub(r"(\d),(\d{3})", r"\1\2", lhs).replace("$", "").replace("%", "")
+    expr = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", lhs).replace("$", "").replace("%", "")
     try:
-        value = _eval_expr(ast.parse(expr.strip(), mode="eval"))
+        expression = ast.parse(expr.strip(), mode="eval").body
+        value = _eval_expr(expression)
     except (SyntaxError, ValueError, ZeroDivisionError) as e:
         return f"calculation is not valid arithmetic ({e})"
     allowed = set(operands)
@@ -620,6 +665,20 @@ def check_calculation(claim: str, calculation: str, evidence: str) -> str | None
         m = _NUM.search(stated)
         if not m:
             return "calculation has no stated result"
+        claim_rates = _percent_numbers(claim)
+        stated_rates = _percent_numbers(stated)
+        if claim_rates or stated_rates:
+            if "%" in lhs:
+                return "cannot establish a derived percentage from operands with embedded percent signs"
+            percentage = _percentage_value(expression)
+            if percentage is None:
+                return "cannot establish a percentage from the supplied calculation"
+            for rate in claim_rates:
+                if not _matches_percent(percentage, rate, claim):
+                    return f"cited calculation gives {percentage:.6g}%, inconsistent with the claimed percentage"
+                allowed.add(_canon(rate.group(3)))
+            if stated_rates:
+                value = percentage
         result = Decimal(m.group(3).replace(",", ""))
         decimals = max(-result.as_tuple().exponent, 0)
         if m.group(2) or (m.group(1) and m.group(4)):      # "= -4,900" / "= (4,900)": keep the sign

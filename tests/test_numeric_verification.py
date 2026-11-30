@@ -175,6 +175,28 @@ def test_correct_net_margin_is_derived():
     assert v.status == "DERIVED"
 
 
+@pytest.mark.parametrize("reported,calculation,status", [
+    ("0.28%", "45,103 / 161,075 = 0.28", "NUMERIC_MISMATCH"),
+    (".28 percent", "45,103 / 161,075 = .28", "NUMERIC_MISMATCH"),
+    ("28.0%", "45,103 / 161,075 = 0.28", "DERIVED"),
+    ("28.0 percent", "45,103 / 161,075 = 28.0%", "DERIVED"),
+    ("28.0%", "100 * 45,103 / 161,075 = 28.0", "DERIVED"),
+    ("28.0%", "(45,103 / 161,075) * 100 = 28.0%", "DERIVED"),
+    ("0.28%", "45,103 / 161,075 = 0.28%", "NUMERIC_MISMATCH"),
+    ("-28.0%", "45,103 / 161,075 * 100 = 28.0", "NUMERIC_MISMATCH"),
+    ("45,103%", "45,103 / 161,075 * 100 = 28.0", "NUMERIC_MISMATCH"),
+])
+def test_derived_percentage_matches_the_unrounded_ratio(reported, calculation, status):
+    v = verdict(f"Corvane's net margin in 2024 was {reported}.", cite("ni", NI24), cite("rev", REV24),
+                calculation=calculation)
+    assert v.status == status
+
+
+def test_genuine_percentage_below_one_is_supported():
+    from phase5_grounded_citations import check_calculation
+    assert check_calculation("Net margin was 0.28%.", "28 / 10,000 = 0.0028", "28 and 10,000") is None
+
+
 def test_growth_uses_the_prior_year_column():
     v = verdict("Corvane's net income grew 9.4% in 2024.", cite("ni", f"{NI24} | {NI23}"),
                 calculation="(45,103 - 41,238) / 41,238 * 100 = 9.4")
